@@ -1,10 +1,13 @@
-import { useState, useEffect } from "react"
+"use client"
+
+import { createContext, createElement, useContext, useState, useEffect, type ReactNode } from "react"
 import apiClient from "@/lib/api"
 import type { User } from "@/types"
 
-const API_BASE = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:4000/api/auth"
+// NEXT_PUBLIC_BACKEND_URL is the API root (e.g. http://localhost:4000/api); auth routes live under /auth.
+const API_BASE = `${process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:4000/api"}/auth`
 
-export function useAuth() {
+function useAuthState() {
   const [user, setUser] = useState<User | null>(null)
   const [token, setToken] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -111,4 +114,20 @@ export function useAuth() {
   }
 
   return { user, token, error, loading, initialLoading, login, register, logout, deleteAccount }
+}
+
+type AuthState = ReturnType<typeof useAuthState>
+
+const AuthContext = createContext<AuthState | null>(null)
+
+// One shared auth state for the whole app, so logging in on /login is seen
+// immediately by AppAuthGuard and every other page.
+export function AuthProvider({ children }: { children: ReactNode }) {
+  return createElement(AuthContext.Provider, { value: useAuthState() }, children)
+}
+
+export function useAuth() {
+  const ctx = useContext(AuthContext)
+  if (!ctx) throw new Error("useAuth must be used inside <AuthProvider>")
+  return ctx
 }

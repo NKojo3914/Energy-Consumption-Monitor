@@ -81,7 +81,12 @@ router.post('/register', async (req, res) => {
     const verifyToken = generateToken();
     const verifyTokenExpiry = new Date(Date.now() + 1000 * 60 * 60 * 24); // 24 hours
     const user = await prisma.user.create({ data: { email, name, password: hash, verifyToken, verifyTokenExpiry } });
-    await sendVerificationEmail(email, verifyToken); // Send real email
+    // Don't fail sign-up if email can't be sent (e.g. no SMTP server in development).
+    try {
+      await sendVerificationEmail(email, verifyToken);
+    } catch (mailErr) {
+      console.warn(`[DEV] Could not send verification email (${mailErr.message}). Verify link: http://localhost:3000/verify-email?token=${verifyToken}`);
+    }
     res.status(201).json({ id: user.id, email: user.email, name: user.name });
   } catch (err) {
     res.status(500).json({ error: 'Registration failed', details: err.message });
