@@ -17,6 +17,7 @@ model User {
   updatedAt DateTime @updatedAt
   readings Reading[]
   devices  Device[]
+  goals    Goal[]
   // New fields for auth flows
   resetToken      String?   // Password reset token
   resetTokenExpiry DateTime?
@@ -45,3 +46,11 @@ model Device {
   user      User     @relation(fields: [userId], references: [id])
 }
 
+model Goal {
+  id        String   @id @default(cuid())
+  targetKwh Float
+  startDate DateTime
+  endDate   DateTime
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+}

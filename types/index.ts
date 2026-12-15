@@ -146,3 +146,20 @@ export interface AlertRuleFormData {
   enabled: boolean
   notifications: boolean
 }
+
+// Energy goal: a kWh budget for a date range. usedKwh is computed by the backend
+// from the user's readings within the range.
+export interface Goal {
+  id: string
+  targetKwh: number
+  startDate: string
+  endDate: string
+  userId: string
+  usedKwh: number
+}
+
+export interface GoalFormData {
+  targetKwh: number
+  startDate: string
+  endDate: string
+}

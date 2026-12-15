@@ -9,6 +9,8 @@ import type {
   Report,
   Recommendation,
   Alert, // <-- import Alert from types
+  Goal,
+  GoalFormData,
 } from "../types" // <-- fix import path
 
 // Set API_BASE_URL to Express backend, not Next.js
@@ -44,7 +46,7 @@ class ApiClient {
 
     if (!response.ok) {
       const error = await response.json().catch(() => ({ message: "Network error" }))
-      throw new Error(error.message || `HTTP ${response.status}`)
+      throw new Error(error.error || error.message || `HTTP ${response.status}`)
     }
 
     return response.json()
@@ -183,6 +185,23 @@ class ApiClient {
   // Recommendation methods
   async getRecommendations(): Promise<Recommendation[]> {
     return this.request<Recommendation[]>("/recommendations")
+  }
+
+  // Goal methods
+  async getGoals(): Promise<Goal[]> {
+    return this.request<Goal[]>("/goals")
+  }
+
+  async createGoal(data: GoalFormData): Promise<Goal> {
+    return this.request<Goal>("/goals", { method: "POST", body: JSON.stringify(data) })
+  }
+
+  async updateGoal(id: string, data: Partial<GoalFormData>): Promise<Goal> {
+    return this.request<Goal>(`/goals/${id}`, { method: "PUT", body: JSON.stringify(data) })
+  }
+
+  async deleteGoal(id: string): Promise<void> {
+    await this.request(`/goals/${id}`, { method: "DELETE" })
   }
 
   async implementRecommendation(id: string): Promise<void> {
