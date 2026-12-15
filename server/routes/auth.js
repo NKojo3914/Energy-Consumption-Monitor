@@ -28,7 +28,7 @@ router.post('/forgot-password', async (req, res) => {
       data: { resetToken, resetTokenExpiry },
     });
     // TODO: Send email with reset link (e.g., `/reset-password?token=${resetToken}`)
-    console.log(`[DEV] Password reset link: http://localhost:3000/api/auth/reset-password?token=${resetToken}`);
+    console.log(`[DEV] Password reset link: http://localhost:3000/reset-password?token=${resetToken}`);
     res.json({ success: true });
   } catch (err) {
     res.status(500).json({ error: 'Failed to process request', details: err.message });
