@@ -12,7 +12,7 @@ const transporter = nodemailer.createTransport({
 });
 
 async function sendVerificationEmail(to, verifyToken) {
-  const verifyUrl = `http://localhost:3000/api/auth/verify-email?token=${verifyToken}`;
+  const verifyUrl = `http://localhost:3000/verify-email?token=${verifyToken}`;
   const info = await transporter.sendMail({
     from: process.env.SMTP_FROM || 'noreply@example.com',
     to,

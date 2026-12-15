@@ -25,3 +25,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+# backend (server/)
+node_modules/
+server/.env
+server/prisma/*.db
+server/prisma/*.db-journal
+!.env.example
