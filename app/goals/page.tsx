@@ -1,8 +1,7 @@
 "use client"
 
+import { EmptyState } from "@/components/empty-state"
 import { useCallback, useEffect, useState } from "react"
-import { Sidebar } from "@/components/layout/sidebar"
-import { Header } from "@/components/layout/header"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -20,11 +19,11 @@ function toDateInput(date: Date) {
 function goalStatus(goal: Goal) {
   const now = new Date()
   const pct = goal.targetKwh > 0 ? (goal.usedKwh / goal.targetKwh) * 100 : 0
-  if (pct > 100) return { label: "Over budget", className: "bg-red-500/20 text-red-300 border-red-500/40" }
-  if (new Date(goal.endDate) < now) return { label: "Met", className: "bg-emerald-500/20 text-emerald-300 border-emerald-500/40" }
-  if (new Date(goal.startDate) > now) return { label: "Upcoming", className: "bg-slate-500/20 text-slate-300 border-slate-500/40" }
+  if (pct > 100) return { label: "Over budget", className: "bg-destructive/15 text-destructive border-destructive/30" }
+  if (new Date(goal.endDate) < now) return { label: "Met", className: "bg-success/15 text-success border-success/30" }
+  if (new Date(goal.startDate) > now) return { label: "Upcoming", className: "bg-transparent text-muted-foreground border-border" }
   if (pct > 80) return { label: "Close to limit", className: "bg-amber-500/20 text-amber-300 border-amber-500/40" }
-  return { label: "On track", className: "bg-cyan-500/20 text-cyan-300 border-cyan-500/40" }
+  return { label: "On track", className: "bg-secondary text-foreground border-border" }
 }
 
 export default function GoalsPage() {
@@ -82,19 +81,15 @@ export default function GoalsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-blue-950 to-slate-900">
-      <Sidebar />
-      <div className="lg:pl-80">
-        <Header />
-        <main className="p-6 space-y-8">
+    <div className="space-y-8">
           <div>
-            <h1 className="text-3xl font-bold bg-gradient-to-r from-cyan-400 to-blue-400 bg-clip-text text-transparent">
+            <h1 className="text-2xl font-semibold tracking-tight">
               Energy Goals
             </h1>
-            <p className="text-slate-400 mt-1">Set a kWh budget for a period and track how much you&apos;ve used</p>
+            <p className="text-muted-foreground mt-1">Set a kWh budget for a period and track how much you&apos;ve used</p>
           </div>
 
-          {error && <p className="text-red-400">{error}</p>}
+          {error && <p className="text-destructive">{error}</p>}
 
           <Card className="glass-card">
             <CardHeader>
@@ -132,9 +127,9 @@ export default function GoalsPage() {
           </Card>
 
           {loading ? (
-            <p className="text-slate-400">Loading goals...</p>
+            <p className="text-sm text-muted-foreground">Loading goals…</p>
           ) : goals.length === 0 ? (
-            <p className="text-slate-400">No goals yet. Add one above.</p>
+            <EmptyState icon={Target} title="No goals yet" description="Set a kWh budget for a period above, and we’ll track your readings against it." />
           ) : (
             <div className="grid gap-4 md:grid-cols-2">
               {goals.map((goal) => {
@@ -144,7 +139,7 @@ export default function GoalsPage() {
                   <Card key={goal.id} className="glass-card">
                     <CardHeader className="flex flex-row items-start justify-between space-y-0">
                       <div className="flex items-center gap-3">
-                        <Target className="h-6 w-6 text-cyan-400" />
+                        <Target className="h-6 w-6 text-muted-foreground" />
                         <div>
                           <CardTitle className="text-base">{goal.targetKwh} kWh budget</CardTitle>
                           <CardDescription className="text-xs">
@@ -163,7 +158,7 @@ export default function GoalsPage() {
                     </CardHeader>
                     <CardContent className="space-y-2">
                       <Progress value={Math.min(pct, 100)} />
-                      <p className="text-sm text-slate-400">
+                      <p className="text-sm text-muted-foreground">
                         {goal.usedKwh.toFixed(1)} of {goal.targetKwh} kWh used ({pct.toFixed(0)}%)
                       </p>
                     </CardContent>
@@ -172,8 +167,6 @@ export default function GoalsPage() {
               })}
             </div>
           )}
-        </main>
-      </div>
     </div>
   )
 }

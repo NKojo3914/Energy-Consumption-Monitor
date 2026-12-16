@@ -4,15 +4,15 @@ import { Inter } from "next/font/google"
 import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
 import { Toaster } from "@/components/ui/toaster"
-import { TopNav } from "@/components/layout/top-nav"
+import { AppShell } from "@/components/layout/app-shell"
 import AppAuthGuard from "@/components/AppAuthGuard"
 import { AuthProvider } from "@/hooks/use-auth"
 
 const inter = Inter({ subsets: ["latin"] })
 
 export const metadata: Metadata = {
-  title: "NeoEnergy - Advanced Energy Monitoring",
-  description: "Next-generation energy consumption monitoring and optimization platform"
+  title: "NeoEnergy — Energy monitoring",
+  description: "Track your energy readings, devices and usage goals"
 }
 
 export default function RootLayout({
@@ -25,9 +25,8 @@ export default function RootLayout({
       <body className={inter.className}>
         <ThemeProvider attribute="class" defaultTheme="dark" enableSystem disableTransitionOnChange>
           <AuthProvider>
-            <TopNav />
             <AppAuthGuard>
-              {children}
+              <AppShell>{children}</AppShell>
             </AppAuthGuard>
           </AuthProvider>
           <Toaster />

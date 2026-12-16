@@ -1,166 +1,156 @@
-"use client";
-import { useState, useRef } from "react";
-import { useAuth } from "@/hooks/use-auth";
-import { useRouter } from "next/navigation";
-import SocialSignIn from '@/components/SocialSignIn';
-import Link from "next/link";
+"use client"
+
+import { useState } from "react"
+import Link from "next/link"
+import { useRouter } from "next/navigation"
+import { Eye, EyeOff, Loader2 } from "lucide-react"
+import SocialSignIn from "@/components/SocialSignIn"
+import { AuthCard, FormMessage } from "@/components/auth/auth-card"
+import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { useAuth } from "@/hooks/use-auth"
+import { cn } from "@/lib/utils"
+
+function getPasswordStrength(pw: string) {
+  let score = 0
+  if (pw.length >= 8) score++
+  if (/[A-Z]/.test(pw)) score++
+  if (/[a-z]/.test(pw)) score++
+  if (/[0-9]/.test(pw)) score++
+  if (/[^A-Za-z0-9]/.test(pw)) score++
+  return score
+}
+
+const STRENGTH_LABELS = ["Too short", "Weak", "Weak", "Fair", "Good", "Strong"]
 
 export default function RegisterPage() {
-  const [email, setEmail] = useState("");
-  const [name, setName] = useState("");
-  const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState(false);
-  const [agreed, setAgreed] = useState(false);
-  const [passwordStrength, setPasswordStrength] = useState(0);
-  const { register } = useAuth();
-  const router = useRouter();
-  const passwordRef = useRef<HTMLInputElement>(null);
-
-  function validateEmail(email: string) {
-    return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email);
-  }
-
-  function getPasswordStrength(pw: string) {
-    let score = 0;
-    if (pw.length >= 8) score++;
-    if (/[A-Z]/.test(pw)) score++;
-    if (/[a-z]/.test(pw)) score++;
-    if (/[0-9]/.test(pw)) score++;
-    if (/[^A-Za-z0-9]/.test(pw)) score++;
-    return score;
-  }
+  const [email, setEmail] = useState("")
+  const [name, setName] = useState("")
+  const [password, setPassword] = useState("")
+  const [confirmPassword, setConfirmPassword] = useState("")
+  const [showPassword, setShowPassword] = useState(false)
+  const [agreed, setAgreed] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [success, setSuccess] = useState(false)
+  const [submitted, setSubmitted] = useState(false)
+  const { register, loading, error: authError } = useAuth()
+  const router = useRouter()
+  const strength = getPasswordStrength(password)
 
   const handleRegister = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(null);
-    setSuccess(false);
-    if (!validateEmail(email)) {
-      setError("Please enter a valid email address.");
-      return;
-    }
-    if (!name) {
-      setError("Please enter your name.");
-      return;
-    }
-    if (password !== confirmPassword) {
-      setError("Passwords do not match.");
-      return;
-    }
-    if (!agreed) {
-      setError("You must agree to the terms.");
-      return;
-    }
-    const ok = await register(email, name, password);
+    e.preventDefault()
+    setError(null)
+    if (!name.trim()) return setError("Please enter your name.")
+    if (password.length < 8) return setError("Use at least 8 characters for your password.")
+    if (password !== confirmPassword) return setError("The two passwords don't match.")
+    if (!agreed) return setError("Please accept the terms to continue.")
+    setSubmitted(true)
+    const ok = await register(email, name.trim(), password)
     if (ok) {
-      setSuccess(true);
-      setTimeout(() => router.push("/login"), 2000);
+      setSuccess(true)
+      setTimeout(() => router.push("/login"), 2000)
     }
-  };
-
-  function handlePasswordChange(e: React.ChangeEvent<HTMLInputElement>) {
-    setPassword(e.target.value);
-    setPasswordStrength(getPasswordStrength(e.target.value));
   }
 
   return (
-    <main className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#0a1a2f] via-[#10131a] to-[#0a1a2f] p-4">
-      <form
-        onSubmit={handleRegister}
-        className="relative z-10 w-full max-w-md p-10 bg-gradient-to-br from-[#10131a]/95 to-[#0a1a2f]/95 rounded-3xl shadow-[0_8px_32px_0_rgba(0,255,255,0.15)] space-y-8 border border-cyan-400/40 backdrop-blur-2xl ring-2 ring-cyan-400/10 hover:ring-emerald-400/20 transition-all duration-300"
-        autoComplete="off"
-      >
-        <h1 className="text-4xl font-extrabold text-center bg-gradient-to-r from-cyan-300 via-emerald-400 to-cyan-400 bg-clip-text text-transparent tracking-tight drop-shadow-xl mb-2">
-          <span className="inline-block align-middle mr-2 animate-pulse">&#9679;</span>
-          Create Account
-          <span className="inline-block align-middle ml-2 animate-pulse">&#9679;</span>
-        </h1>
-        {error && <p className="text-red-400 text-base text-center font-semibold animate-pulse drop-shadow-md">{error}</p>}
-        {success && (
-          <p className="text-emerald-400 text-base text-center font-semibold animate-pulse drop-shadow-md">
-            Registration successful! Please check your email to verify your account.
-          </p>
+    <AuthCard
+      title="Create your account"
+      description="Start tracking your home's energy in a minute."
+      footer={
+        <>
+          Already have an account?{" "}
+          <Link href="/login" className="font-medium text-foreground underline-offset-4 hover:underline">
+            Sign in
+          </Link>
+        </>
+      }
+    >
+      <form onSubmit={handleRegister} className="space-y-4">
+        {error && <FormMessage tone="error">{error}</FormMessage>}
+        {!error && submitted && !loading && !success && (
+          <FormMessage tone="error">{authError || "We couldn't create your account. Please try again."}</FormMessage>
         )}
+        {success && <FormMessage tone="success">Account created. Taking you to sign in…</FormMessage>}
         <div className="space-y-2">
-          <label className="block font-semibold text-cyan-200 tracking-wide">Email</label>
-          <input
+          <Label htmlFor="name">Name</Label>
+          <Input id="name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} required />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="email">Email</Label>
+          <Input
+            id="email"
             type="email"
-            placeholder="Email"
-            className="w-full border-2 border-cyan-500/40 bg-slate-900/80 text-cyan-100 p-3 rounded-xl focus:ring-2 focus:ring-cyan-400 outline-none transition placeholder-cyan-400/60 shadow-inner shadow-cyan-400/10"
+            autoComplete="email"
+            placeholder="you@example.com"
             value={email}
-            onChange={e => setEmail(e.target.value)}
+            onChange={(e) => setEmail(e.target.value)}
             required
           />
         </div>
         <div className="space-y-2">
-          <label className="block font-semibold text-cyan-200 tracking-wide">Name</label>
-          <input
-            type="text"
-            placeholder="Name"
-            className="w-full border-2 border-cyan-500/40 bg-slate-900/80 text-cyan-100 p-3 rounded-xl focus:ring-2 focus:ring-cyan-400 outline-none transition placeholder-cyan-400/60 shadow-inner shadow-cyan-400/10"
-            value={name}
-            onChange={e => setName(e.target.value)}
-            required
-          />
-        </div>
-        <div className="space-y-2">
-          <label className="block font-semibold text-cyan-200 tracking-wide">Password</label>
-          <input
-            type={showPassword ? "text" : "password"}
-            placeholder="Password"
-            className="w-full border-2 border-cyan-500/40 bg-slate-900/80 text-cyan-100 p-3 rounded-xl focus:ring-2 focus:ring-cyan-400 outline-none transition placeholder-cyan-400/60 shadow-inner shadow-cyan-400/10"
-            value={password}
-            onChange={handlePasswordChange}
-            ref={passwordRef}
-            required
-          />
-          <div className="flex items-center gap-2 mt-1">
-            <input
-              type="checkbox"
-              checked={showPassword}
-              onChange={() => setShowPassword(v => !v)}
-              id="show-password"
-              className="accent-cyan-400 scale-110"
+          <Label htmlFor="password">Password</Label>
+          <div className="relative">
+            <Input
+              id="password"
+              type={showPassword ? "text" : "password"}
+              autoComplete="new-password"
+              className="pr-10"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              aria-describedby="password-strength"
+              required
             />
-            <label htmlFor="show-password" className="text-sm text-cyan-300 select-none">Show Password</label>
+            <button
+              type="button"
+              onClick={() => setShowPassword((v) => !v)}
+              className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-muted-foreground hover:text-foreground"
+              aria-label={showPassword ? "Hide password" : "Show password"}
+            >
+              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
           </div>
+          {password && (
+            <div id="password-strength" className="flex items-center gap-2">
+              <div className="flex flex-1 gap-1">
+                {[1, 2, 3, 4, 5].map((i) => (
+                  <span
+                    key={i}
+                    className={cn(
+                      "h-1 flex-1 rounded-full",
+                      i <= strength ? (strength >= 4 ? "bg-success" : strength >= 3 ? "bg-warning" : "bg-destructive") : "bg-secondary",
+                    )}
+                  />
+                ))}
+              </div>
+              <span className="w-16 text-right text-xs text-muted-foreground">{STRENGTH_LABELS[strength]}</span>
+            </div>
+          )}
         </div>
         <div className="space-y-2">
-          <label className="block font-semibold text-cyan-200 tracking-wide">Confirm Password</label>
-          <input
+          <Label htmlFor="confirm">Confirm password</Label>
+          <Input
+            id="confirm"
             type={showPassword ? "text" : "password"}
-            placeholder="Confirm Password"
-            className="w-full border-2 border-cyan-500/40 bg-slate-900/80 text-cyan-100 p-3 rounded-xl focus:ring-2 focus:ring-cyan-400 outline-none transition placeholder-cyan-400/60 shadow-inner shadow-cyan-400/10"
+            autoComplete="new-password"
             value={confirmPassword}
-            onChange={e => setConfirmPassword(e.target.value)}
+            onChange={(e) => setConfirmPassword(e.target.value)}
             required
           />
         </div>
-        <div className="flex items-center gap-2 mt-2">
-          <input
-            type="checkbox"
-            checked={agreed}
-            onChange={() => setAgreed(v => !v)}
-            id="agree"
-            className="accent-emerald-400 scale-110"
-          />
-          <label htmlFor="agree" className="text-sm text-cyan-300 select-none">I agree to the terms and conditions</label>
+        <div className="flex items-start gap-2">
+          <Checkbox id="agree" checked={agreed} onCheckedChange={(v) => setAgreed(v === true)} className="mt-0.5" />
+          <Label htmlFor="agree" className="text-sm font-normal leading-snug text-muted-foreground">
+            I agree to the terms and conditions
+          </Label>
         </div>
-        <button
-          type="submit"
-          className="w-full bg-gradient-to-r from-cyan-400 via-emerald-400 to-cyan-400 hover:from-cyan-500 hover:to-emerald-500 text-slate-900 font-extrabold py-3 rounded-xl shadow-lg mt-2 transition-all duration-200 tracking-wide text-lg disabled:opacity-60 disabled:cursor-not-allowed border-2 border-cyan-400/40 hover:scale-[1.02] focus:ring-2 focus:ring-emerald-400"
-          disabled={success}
-        >
-          {success ? "Registered!" : "Register"}
-        </button>
+        <Button type="submit" className="w-full" disabled={loading || success}>
+          {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+          {loading ? "Creating account…" : "Create account"}
+        </Button>
         <SocialSignIn />
-        <div className="text-center text-sm text-cyan-200 mt-2">
-          Already have an account?{' '}
-          <Link href="/login" className="text-cyan-400 hover:underline font-semibold">Login</Link>
-        </div>
       </form>
-    </main>
-  );
+    </AuthCard>
+  )
 }

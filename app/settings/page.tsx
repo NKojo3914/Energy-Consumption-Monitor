@@ -7,11 +7,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Sidebar } from "@/components/layout/sidebar"
-import { Header } from "@/components/layout/header"
 import { Switch } from "@/components/ui/switch"
 import { toast } from "@/components/ui/use-toast"
-import { Toaster } from "@/components/ui/toaster"
 import {
   User,
   Bell,
@@ -362,21 +359,17 @@ export default function SettingsPage() {
   }, [displayOptions])
 
   return (
-    <div className="flex min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
-      <Sidebar />
-      <div className="flex-1 lg:ml-80">
-        <Header />
-        <main className="p-6 space-y-6">
+    <div className="space-y-6">
           {/* Page Header */}
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-3xl font-bold bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">
+              <h1 className="text-2xl font-semibold tracking-tight">
                 Settings
               </h1>
-              <p className="text-muted-foreground mt-2">Manage your account preferences and system configuration</p>
+              <p className="mt-1 text-sm text-muted-foreground">Manage your account preferences and system configuration</p>
             </div>
             <Button
-              className="gap-2 bg-gradient-to-r from-purple-500 to-pink-500"
+              className="gap-2"
               onClick={handleExportData}
               disabled={isExporting}
             >
@@ -401,7 +394,7 @@ export default function SettingsPage() {
               <Card className="hover:shadow-lg transition-all duration-300">
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
-                    <User className="w-5 h-5 text-blue-400" />
+                    <User className="w-5 h-5 text-muted-foreground" />
                     Profile Information
                   </CardTitle>
                   <CardDescription>Update your personal information and preferences</CardDescription>
@@ -507,7 +500,7 @@ export default function SettingsPage() {
               <Card className="hover:shadow-lg transition-all duration-300">
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
-                    <Bell className="w-5 h-5 text-yellow-400" />
+                    <Bell className="w-5 h-5 text-muted-foreground" />
                     Notification Preferences
                   </CardTitle>
                   <CardDescription>Configure how and when you receive notifications</CardDescription>
@@ -595,7 +588,7 @@ export default function SettingsPage() {
               <Card className="hover:shadow-lg transition-all duration-300">
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
-                    <Palette className="w-5 h-5 text-purple-400" />
+                    <Palette className="w-5 h-5 text-muted-foreground" />
                     Appearance & Theme
                   </CardTitle>
                   <CardDescription>Customize the look and feel of your dashboard</CardDescription>
@@ -606,9 +599,9 @@ export default function SettingsPage() {
                     <div className="flex items-center justify-between p-3 border border-white/10 rounded-lg hover:border-white/20 transition-colors">
                       <div className="flex items-center gap-3">
                         {darkMode ? (
-                          <Moon className="w-5 h-5 text-blue-400" />
+                          <Moon className="w-5 h-5 text-muted-foreground" />
                         ) : (
-                          <Sun className="w-5 h-5 text-yellow-400" />
+                          <Sun className="w-5 h-5 text-muted-foreground" />
                         )}
                         <div>
                           <div className="font-medium">Dark Mode</div>
@@ -643,7 +636,7 @@ export default function SettingsPage() {
                           </div>
                           <div className="text-sm font-medium flex items-center justify-between">
                             {scheme.name}
-                            {colorScheme === scheme.name.toLowerCase() && <Check className="w-4 h-4 text-green-400" />}
+                            {colorScheme === scheme.name.toLowerCase() && <Check className="w-4 h-4 text-success" />}
                           </div>
                         </div>
                       ))}
@@ -691,7 +684,7 @@ export default function SettingsPage() {
               <Card className="hover:shadow-lg transition-all duration-300">
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
-                    <Zap className="w-5 h-5 text-yellow-400" />
+                    <Zap className="w-5 h-5 text-muted-foreground" />
                     Device Management
                   </CardTitle>
                   <CardDescription>Manage connected devices and monitoring settings</CardDescription>
@@ -717,7 +710,7 @@ export default function SettingsPage() {
                         >
                           <div className="flex items-center gap-3">
                             <div
-                              className={`w-3 h-3 rounded-full ${device.status === "online" ? "bg-green-400" : "bg-red-400"}`}
+                              className={`w-3 h-3 rounded-full ${device.status === "online" ? "bg-success" : "bg-destructive"}`}
                             />
                             <div>
                               <div className="font-medium">{device.name}</div>
@@ -790,7 +783,7 @@ export default function SettingsPage() {
               <Card className="hover:shadow-lg transition-all duration-300">
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
-                    <Shield className="w-5 h-5 text-green-400" />
+                    <Shield className="w-5 h-5 text-success" />
                     Security & Privacy
                   </CardTitle>
                   <CardDescription>Manage your account security and privacy settings</CardDescription>
@@ -917,7 +910,7 @@ export default function SettingsPage() {
               <Card className="hover:shadow-lg transition-all duration-300">
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
-                    <Database className="w-5 h-5 text-blue-400" />
+                    <Database className="w-5 h-5 text-muted-foreground" />
                     Data Management
                   </CardTitle>
                   <CardDescription>Manage your data storage, backup, and export options</CardDescription>
@@ -927,15 +920,15 @@ export default function SettingsPage() {
                     <h4 className="font-medium">Data Storage</h4>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                       <div className="p-4 border border-white/10 rounded-lg text-center hover:border-white/20 transition-colors">
-                        <div className="text-2xl font-bold text-blue-400">2.4 GB</div>
+                        <div className="text-2xl font-semibold tabular-nums">2.4 GB</div>
                         <div className="text-sm text-muted-foreground">Total Usage</div>
                       </div>
                       <div className="p-4 border border-white/10 rounded-lg text-center hover:border-white/20 transition-colors">
-                        <div className="text-2xl font-bold text-green-400">1.8 GB</div>
+                        <div className="text-2xl font-semibold tabular-nums">1.8 GB</div>
                         <div className="text-sm text-muted-foreground">Historical Data</div>
                       </div>
                       <div className="p-4 border border-white/10 rounded-lg text-center hover:border-white/20 transition-colors">
-                        <div className="text-2xl font-bold text-purple-400">0.6 GB</div>
+                        <div className="text-2xl font-semibold tabular-nums">0.6 GB</div>
                         <div className="text-sm text-muted-foreground">Reports & Exports</div>
                       </div>
                     </div>
@@ -1020,11 +1013,11 @@ export default function SettingsPage() {
                   </div>
 
                   <div className="space-y-4">
-                    <h4 className="font-medium text-red-400">Danger Zone</h4>
-                    <div className="p-4 border border-red-500/30 rounded-lg bg-red-500/10">
+                    <h4 className="font-medium text-destructive">Danger Zone</h4>
+                    <div className="p-4 border border-destructive/30 rounded-lg bg-destructive/10">
                       <div className="flex items-center justify-between">
                         <div>
-                          <div className="font-medium text-red-400">Delete All Data</div>
+                          <div className="font-medium text-destructive">Delete All Data</div>
                           <div className="text-sm text-muted-foreground">
                             Permanently delete all your data and account
                           </div>
@@ -1045,9 +1038,6 @@ export default function SettingsPage() {
               </Card>
             </TabsContent>
           </Tabs>
-        </main>
-      </div>
-      <Toaster />
     </div>
   )
 }

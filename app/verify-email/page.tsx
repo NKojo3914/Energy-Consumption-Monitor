@@ -1,13 +1,16 @@
 "use client"
+
 import { useEffect, useState } from "react"
-import { useRouter, useSearchParams } from "next/navigation"
+import Link from "next/link"
+import { useSearchParams } from "next/navigation"
+import { Loader2 } from "lucide-react"
+import { AuthCard, FormMessage } from "@/components/auth/auth-card"
+import { Button } from "@/components/ui/button"
 import { BACKEND_URL } from "@/lib/config"
 
 export default function VerifyEmailPage() {
   const [status, setStatus] = useState<"pending" | "success" | "error">("pending")
-  const router = useRouter()
-  const searchParams = useSearchParams()
-  const token = searchParams.get("token")
+  const token = useSearchParams().get("token")
 
   useEffect(() => {
     if (!token) {
@@ -17,23 +20,28 @@ export default function VerifyEmailPage() {
     fetch(`${BACKEND_URL}/auth/verify-email`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token })
+      body: JSON.stringify({ token }),
     })
-      .then(res => {
-        if (res.ok) setStatus("success")
-        else setStatus("error")
-      })
+      .then((res) => setStatus(res.ok ? "success" : "error"))
       .catch(() => setStatus("error"))
   }, [token])
 
   return (
-    <main className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
-      <div className="w-full max-w-md p-6 bg-white rounded shadow-md space-y-4 text-center">
-        <h1 className="text-2xl font-bold">Verify Email</h1>
-        {status === "pending" && <p>Verifying your email...</p>}
-        {status === "success" && <p className="text-green-600">Email verified! You can now log in.</p>}
-        {status === "error" && <p className="text-red-500">Invalid or expired verification link.</p>}
+    <AuthCard title="Verify your email">
+      <div className="space-y-4">
+        {status === "pending" && (
+          <p className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Loader2 className="h-4 w-4 animate-spin" /> Checking your link…
+          </p>
+        )}
+        {status === "success" && <FormMessage tone="success">Your email is verified.</FormMessage>}
+        {status === "error" && <FormMessage tone="error">This verification link is invalid or has expired.</FormMessage>}
+        {status !== "pending" && (
+          <Button asChild className="w-full">
+            <Link href="/login">Go to sign in</Link>
+          </Button>
+        )}
       </div>
-    </main>
+    </AuthCard>
   )
 }

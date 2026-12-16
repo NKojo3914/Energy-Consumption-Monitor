@@ -5,117 +5,104 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
-import { ScrollArea } from "@/components/ui/scroll-area"
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
-import { LayoutDashboard, BarChart3, Zap, Settings, Bell, FileText, Menu, Leaf, Target, Gauge } from "lucide-react"
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
+import {
+  LayoutDashboard,
+  BarChart3,
+  Zap,
+  Settings,
+  Bell,
+  FileText,
+  Menu,
+  Leaf,
+  Target,
+  Gauge,
+} from "lucide-react"
 
-const navigation = [
+const sections = [
   {
-    name: "Dashboard",
-    href: "/",
-    icon: LayoutDashboard,
-    description: "Overview and real-time monitoring",
+    label: "Monitor",
+    items: [
+      { name: "Dashboard", href: "/", icon: LayoutDashboard },
+      { name: "Analytics", href: "/analytics", icon: BarChart3 },
+      { name: "Efficiency", href: "/efficiency", icon: Leaf },
+    ],
   },
   {
-    name: "Analytics",
-    href: "/analytics",
-    icon: BarChart3,
-    description: "Detailed consumption analysis",
+    label: "Track",
+    items: [
+      { name: "Readings", href: "/readings", icon: Gauge },
+      { name: "Goals", href: "/goals", icon: Target },
+      { name: "Devices", href: "/devices", icon: Zap },
+    ],
   },
   {
-    name: "Devices",
-    href: "/devices",
-    icon: Zap,
-    description: "Device management and control",
-  },
-  {
-    name: "Efficiency",
-    href: "/efficiency",
-    icon: Leaf,
-    description: "Energy optimization insights",
-  },
-  {
-    name: "Readings",
-    href: "/readings",
-    icon: Gauge,
-    description: "Meter readings history",
-  },
-  {
-    name: "Goals",
-    href: "/goals",
-    icon: Target,
-    description: "Set and track usage targets",
-  },
-  {
-    name: "Alerts",
-    href: "/alerts",
-    icon: Bell,
-    description: "Notifications and warnings",
-  },
-  {
-    name: "Reports",
-    href: "/reports",
-    icon: FileText,
-    description: "Generate detailed reports",
-  },
-  {
-    name: "Settings",
-    href: "/settings",
-    icon: Settings,
-    description: "App preferences and configuration",
+    label: "More",
+    items: [
+      { name: "Alerts", href: "/alerts", icon: Bell },
+      { name: "Reports", href: "/reports", icon: FileText },
+      { name: "Settings", href: "/settings", icon: Settings },
+    ],
   },
 ]
 
-function SidebarContent() {
+export function Logo() {
+  return (
+    <Link href="/" className="flex items-center gap-2 font-semibold tracking-tight">
+      <span className="flex h-7 w-7 items-center justify-center rounded-md bg-primary text-primary-foreground">
+        <Zap className="h-4 w-4" />
+      </span>
+      <span>NeoEnergy</span>
+    </Link>
+  )
+}
+
+function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname()
 
   return (
-    <div className="flex h-full flex-col">
-      <div className="flex h-16 items-center border-b border-white/10 px-6">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-cyan-400 to-blue-500 flex items-center justify-center">
-            <Zap className="w-4 h-4 text-white" />
-          </div>
-          <span className="text-xl font-bold bg-gradient-to-r from-cyan-400 to-blue-400 bg-clip-text text-transparent">
-            NeoEnergy
-          </span>
-        </div>
-      </div>
-      <ScrollArea className="flex-1 px-3 py-4">
-        <nav className="space-y-2">
-          {navigation.map((item) => {
-            const isActive = pathname === item.href
-            return (
-              <Link key={item.name} href={item.href}>
-                <Button
-                  variant={isActive ? "secondary" : "ghost"}
+    <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-4">
+      {sections.map((section) => (
+        <div key={section.label}>
+          <p className="mb-1 px-3 text-xs font-medium uppercase tracking-wider text-muted-foreground/70">
+            {section.label}
+          </p>
+          <div className="space-y-0.5">
+            {section.items.map((item) => {
+              const isActive = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href)
+              return (
+                <Link
+                  key={item.name}
+                  href={item.href}
+                  onClick={onNavigate}
+                  aria-current={isActive ? "page" : undefined}
                   className={cn(
-                    "w-full justify-start gap-3 h-12 px-3",
-                    isActive && "bg-cyan-500/20 text-cyan-400 border border-cyan-500/30",
+                    "flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors",
+                    isActive
+                      ? "bg-secondary font-medium text-foreground"
+                      : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground",
                   )}
                 >
-                  <item.icon className="h-5 w-5" />
-                  <div className="flex flex-col items-start">
-                    <span className="text-sm font-medium">{item.name}</span>
-                    <span className="text-xs text-muted-foreground">{item.description}</span>
-                  </div>
-                </Button>
-              </Link>
-            )
-          })}
-        </nav>
-      </ScrollArea>
-    </div>
+                  <item.icon className={cn("h-4 w-4", isActive && "text-primary")} />
+                  {item.name}
+                </Link>
+              )
+            })}
+          </div>
+        </div>
+      ))}
+    </nav>
   )
 }
 
 export function Sidebar() {
   return (
-    <div className="hidden lg:flex lg:w-80 lg:flex-col lg:fixed lg:inset-y-0 lg:z-50">
-      <div className="glass-card border-r">
-        <SidebarContent />
+    <aside className="hidden lg:fixed lg:inset-y-0 lg:z-40 lg:flex lg:w-60 lg:flex-col border-r border-border bg-card">
+      <div className="flex h-14 items-center border-b border-border px-6">
+        <Logo />
       </div>
-    </div>
+      <SidebarNav />
+    </aside>
   )
 }
 
@@ -125,12 +112,16 @@ export function MobileSidebar() {
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
-        <Button variant="ghost" size="icon" className="lg:hidden">
-          <Menu className="h-6 w-6" />
+        <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Open menu">
+          <Menu className="h-5 w-5" />
         </Button>
       </SheetTrigger>
-      <SheetContent side="left" className="w-80 p-0 glass-card">
-        <SidebarContent />
+      <SheetContent side="left" className="flex w-64 flex-col p-0">
+        <SheetTitle className="sr-only">Navigation</SheetTitle>
+        <div className="flex h-14 items-center border-b border-border px-6">
+          <Logo />
+        </div>
+        <SidebarNav onNavigate={() => setOpen(false)} />
       </SheetContent>
     </Sheet>
   )

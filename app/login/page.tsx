@@ -1,78 +1,83 @@
-"use client";
-import SocialSignIn from '@/components/SocialSignIn';
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { useAuth } from '@/hooks/use-auth';
-import Link from "next/link";
+"use client"
+
+import { useState } from "react"
+import Link from "next/link"
+import { useRouter } from "next/navigation"
+import { Loader2 } from "lucide-react"
+import SocialSignIn from "@/components/SocialSignIn"
+import { AuthCard, FormMessage } from "@/components/auth/auth-card"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { useAuth } from "@/hooks/use-auth"
 
 export default function LoginPage() {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const router = useRouter();
-  const { login } = useAuth();
+  const [email, setEmail] = useState("")
+  const [password, setPassword] = useState("")
+  const [error, setError] = useState<string | null>(null)
+  const router = useRouter()
+  const { login, loading } = useAuth()
 
   const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(null); // Clear previous errors
-    const user = await login(email, password);
+    e.preventDefault()
+    setError(null)
+    const user = await login(email, password)
     if (!user) {
-      setError('Invalid email or password');
-      return;
+      setError("That email and password don't match. Try again.")
+      return
     }
-    router.push('/'); // redirect to dashboard after successful login
-  };
+    router.push("/")
+  }
 
   return (
-    <main className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#0a1a2f] via-[#10131a] to-[#0a1a2f] p-4">
-      <form
-        onSubmit={handleLogin}
-        className="relative z-10 w-full max-w-md p-10 bg-gradient-to-br from-[#10131a]/95 to-[#0a1a2f]/95 rounded-3xl shadow-[0_8px_32px_0_rgba(0,255,255,0.15)] space-y-8 border border-cyan-400/40 backdrop-blur-2xl ring-2 ring-cyan-400/10 hover:ring-emerald-400/20 transition-all duration-300"
-        autoComplete="off"
-      >
-        <h1 className="text-4xl font-extrabold text-center bg-gradient-to-r from-cyan-300 via-emerald-400 to-cyan-400 bg-clip-text text-transparent tracking-tight drop-shadow-xl mb-2">
-          <span className="inline-block align-middle mr-2 animate-pulse">&#9679;</span>
-          Login
-          <span className="inline-block align-middle ml-2 animate-pulse">&#9679;</span>
-        </h1>
-        {error && <p className="text-red-400 text-base text-center font-semibold animate-pulse drop-shadow-md">{error}</p>}
+    <AuthCard
+      title="Welcome back"
+      description="Sign in to see your energy usage."
+      footer={
+        <>
+          New here?{" "}
+          <Link href="/register" className="font-medium text-foreground underline-offset-4 hover:underline">
+            Create an account
+          </Link>
+        </>
+      }
+    >
+      <form onSubmit={handleLogin} className="space-y-4">
+        {error && <FormMessage tone="error">{error}</FormMessage>}
         <div className="space-y-2">
-          <label className="block font-semibold text-cyan-200 tracking-wide">Email</label>
-          <input
+          <Label htmlFor="email">Email</Label>
+          <Input
+            id="email"
             type="email"
-            placeholder="Email"
-            className="w-full border-2 border-cyan-500/40 bg-slate-900/80 text-cyan-100 p-3 rounded-xl focus:ring-2 focus:ring-cyan-400 outline-none transition placeholder-cyan-400/60 shadow-inner shadow-cyan-400/10"
+            autoComplete="email"
+            placeholder="you@example.com"
             value={email}
-            onChange={e => setEmail(e.target.value)}
+            onChange={(e) => setEmail(e.target.value)}
             required
           />
         </div>
         <div className="space-y-2">
-          <label className="block font-semibold text-cyan-200 tracking-wide">Password</label>
-          <input
+          <div className="flex items-center justify-between">
+            <Label htmlFor="password">Password</Label>
+            <Link href="/forgot-password" className="text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
+              Forgot password?
+            </Link>
+          </div>
+          <Input
+            id="password"
             type="password"
-            placeholder="Password"
-            className="w-full border-2 border-cyan-500/40 bg-slate-900/80 text-cyan-100 p-3 rounded-xl focus:ring-2 focus:ring-cyan-400 outline-none transition placeholder-cyan-400/60 shadow-inner shadow-cyan-400/10"
+            autoComplete="current-password"
             value={password}
-            onChange={e => setPassword(e.target.value)}
+            onChange={(e) => setPassword(e.target.value)}
             required
           />
         </div>
-        <button
-          type="submit"
-          className="w-full bg-gradient-to-r from-cyan-400 via-emerald-400 to-cyan-400 hover:from-cyan-500 hover:to-emerald-500 text-slate-900 font-extrabold py-3 rounded-xl shadow-lg mt-2 transition-all duration-200 tracking-wide text-lg disabled:opacity-60 disabled:cursor-not-allowed border-2 border-cyan-400/40 hover:scale-[1.02] focus:ring-2 focus:ring-emerald-400"
-        >
-          Login
-        </button>
+        <Button type="submit" className="w-full" disabled={loading}>
+          {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+          {loading ? "Signing in…" : "Sign in"}
+        </Button>
         <SocialSignIn />
-        <div className="text-center text-sm text-cyan-200 mt-2">
-          Don&apos;t have an account?{' '}
-          <Link href="/register" className="text-cyan-400 hover:underline font-semibold">Register</Link>
-        </div>
-        <div className="text-center text-sm mt-2">
-          <Link href="/forgot-password" className="text-emerald-400 hover:underline font-semibold">Forgot password?</Link>
-        </div>
       </form>
-    </main>
-  );
+    </AuthCard>
+  )
 }
