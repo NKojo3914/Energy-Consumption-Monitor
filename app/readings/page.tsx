@@ -1,13 +1,12 @@
 "use client"
 
+import { EmptyState } from "@/components/empty-state"
 import { useCallback, useEffect, useState } from "react"
-import { Sidebar } from "@/components/layout/sidebar"
-import { Header } from "@/components/layout/header"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Trash2 } from "lucide-react"
+import { Gauge, Trash2 } from "lucide-react"
 import apiClient from "@/lib/api"
 import type { Reading } from "@/types"
 
@@ -67,19 +66,15 @@ export default function ReadingsPage() {
   const total = readings.reduce((sum, r) => sum + r.value, 0)
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-blue-950 to-slate-900">
-      <Sidebar />
-      <div className="lg:pl-80">
-        <Header />
-        <main className="p-6 space-y-8">
+    <div className="space-y-8">
           <div>
-            <h1 className="text-3xl font-bold bg-gradient-to-r from-cyan-400 to-blue-400 bg-clip-text text-transparent">
+            <h1 className="text-2xl font-semibold tracking-tight">
               Energy Readings
             </h1>
-            <p className="text-slate-400 mt-1">Meter readings in kWh. Goals use these to track your usage.</p>
+            <p className="text-muted-foreground mt-1">Meter readings in kWh. Goals use these to track your usage.</p>
           </div>
 
-          {error && <p className="text-red-400">{error}</p>}
+          {error && <p className="text-destructive">{error}</p>}
 
           <Card className="glass-card">
             <CardHeader>
@@ -121,16 +116,16 @@ export default function ReadingsPage() {
             </CardHeader>
             <CardContent>
               {loading ? (
-                <p className="text-slate-400">Loading readings...</p>
+                <p className="text-sm text-muted-foreground">Loading readings…</p>
               ) : readings.length === 0 ? (
-                <p className="text-slate-400">No readings yet. Add one above.</p>
+                <EmptyState icon={Gauge} title="No readings yet" description="Add your first meter reading above. Goals use these to track your usage." />
               ) : (
-                <ul className="divide-y divide-slate-800">
+                <ul className="divide-y divide-border">
                   {readings.map((reading) => (
                     <li key={reading.id} className="flex items-center justify-between py-3">
                       <div>
                         <div className="font-semibold">{reading.value} kWh</div>
-                        <div className="text-sm text-slate-400">{new Date(reading.timestamp).toLocaleString()}</div>
+                        <div className="text-sm text-muted-foreground">{new Date(reading.timestamp).toLocaleString()}</div>
                       </div>
                       <Button variant="ghost" size="icon" aria-label="Delete reading" onClick={() => handleDelete(reading.id)}>
                         <Trash2 className="h-4 w-4" />
@@ -141,8 +136,6 @@ export default function ReadingsPage() {
               )}
             </CardContent>
           </Card>
-        </main>
-      </div>
     </div>
   )
 }

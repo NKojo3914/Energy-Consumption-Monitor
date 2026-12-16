@@ -7,8 +7,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Sidebar } from "@/components/layout/sidebar"
-import { Header } from "@/components/layout/header"
 import {
   Bell,
   AlertTriangle,
@@ -34,7 +32,7 @@ const alerts = [
     value: "8.5 kW",
     threshold: "6.0 kW",
     icon: AlertTriangle,
-    color: "text-red-400",
+    color: "text-destructive",
     bgColor: "bg-red-500/10",
     borderColor: "border-red-500/30",
   },
@@ -48,7 +46,7 @@ const alerts = [
     value: "2.8 kW",
     threshold: "2.0 kW",
     icon: Thermometer,
-    color: "text-yellow-400",
+    color: "text-warning",
     bgColor: "bg-yellow-500/10",
     borderColor: "border-yellow-500/30",
   },
@@ -76,7 +74,7 @@ const alerts = [
     value: "88%",
     threshold: "85%",
     icon: CheckCircle,
-    color: "text-green-400",
+    color: "text-success",
     bgColor: "bg-green-500/10",
     borderColor: "border-green-500/30",
   },
@@ -164,25 +162,21 @@ export default function AlertsPage() {
   }
 
   return (
-    <div className="flex min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
-      <Sidebar />
-      <div className="flex-1 lg:ml-80">
-        <Header />
-        <main className="p-6 space-y-6">
+    <div className="space-y-6">
           {/* Page Header */}
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-3xl font-bold bg-gradient-to-r from-red-400 to-orange-400 bg-clip-text text-transparent">
+              <h1 className="text-2xl font-semibold tracking-tight">
                 Alerts & Notifications
               </h1>
-              <p className="text-muted-foreground mt-2">Monitor system alerts and manage notification preferences</p>
+              <p className="mt-1 text-sm text-muted-foreground">Monitor system alerts and manage notification preferences</p>
             </div>
             <div className="flex items-center gap-4">
               <Button variant="outline" className="gap-2">
                 <Filter className="w-4 h-4" />
                 Filter
               </Button>
-              <Button className="gap-2 bg-gradient-to-r from-red-500 to-orange-500">
+              <Button className="gap-2">
                 <Settings className="w-4 h-4" />
                 Alert Settings
               </Button>
@@ -194,7 +188,7 @@ export default function AlertsPage() {
             <Card className="glass-card hover-lift">
               <CardContent className="p-4">
                 <div className="flex items-center gap-3">
-                  <Bell className="w-5 h-5 text-blue-400" />
+                  <Bell className="w-5 h-5 text-muted-foreground" />
                   <div>
                     <div className="text-2xl font-bold">{alertCounts.all}</div>
                     <div className="text-xs text-muted-foreground">Total Alerts</div>
@@ -206,9 +200,9 @@ export default function AlertsPage() {
             <Card className="glass-card hover-lift">
               <CardContent className="p-4">
                 <div className="flex items-center gap-3">
-                  <AlertTriangle className="w-5 h-5 text-red-400" />
+                  <AlertTriangle className="w-5 h-5 text-destructive" />
                   <div>
-                    <div className="text-2xl font-bold text-red-400">{alertCounts.critical}</div>
+                    <div className="text-2xl font-semibold tabular-nums">{alertCounts.critical}</div>
                     <div className="text-xs text-muted-foreground">Critical</div>
                   </div>
                 </div>
@@ -218,9 +212,9 @@ export default function AlertsPage() {
             <Card className="glass-card hover-lift">
               <CardContent className="p-4">
                 <div className="flex items-center gap-3">
-                  <Shield className="w-5 h-5 text-yellow-400" />
+                  <Shield className="w-5 h-5 text-muted-foreground" />
                   <div>
-                    <div className="text-2xl font-bold text-yellow-400">{alertCounts.warning}</div>
+                    <div className="text-2xl font-semibold tabular-nums">{alertCounts.warning}</div>
                     <div className="text-xs text-muted-foreground">Warnings</div>
                   </div>
                 </div>
@@ -230,9 +224,9 @@ export default function AlertsPage() {
             <Card className="glass-card hover-lift">
               <CardContent className="p-4">
                 <div className="flex items-center gap-3">
-                  <Info className="w-5 h-5 text-blue-400" />
+                  <Info className="w-5 h-5 text-muted-foreground" />
                   <div>
-                    <div className="text-2xl font-bold text-blue-400">{alertCounts.info}</div>
+                    <div className="text-2xl font-semibold tabular-nums">{alertCounts.info}</div>
                     <div className="text-xs text-muted-foreground">Info</div>
                   </div>
                 </div>
@@ -242,9 +236,9 @@ export default function AlertsPage() {
             <Card className="glass-card hover-lift">
               <CardContent className="p-4">
                 <div className="flex items-center gap-3">
-                  <CheckCircle className="w-5 h-5 text-green-400" />
+                  <CheckCircle className="w-5 h-5 text-success" />
                   <div>
-                    <div className="text-2xl font-bold text-green-400">{alertCounts.success}</div>
+                    <div className="text-2xl font-semibold tabular-nums">{alertCounts.success}</div>
                     <div className="text-xs text-muted-foreground">Success</div>
                   </div>
                 </div>
@@ -422,8 +416,6 @@ export default function AlertsPage() {
               </Card>
             </TabsContent>
           </Tabs>
-        </main>
-      </div>
     </div>
   )
 }

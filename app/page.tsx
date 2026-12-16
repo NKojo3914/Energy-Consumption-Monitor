@@ -1,8 +1,6 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { Sidebar } from "@/components/layout/sidebar"
-import { Header } from "@/components/layout/header"
 import { RealTimeMeter } from "@/components/dashboard/real-time-meter"
 import { EnergyFlow } from "@/components/dashboard/energy-flow"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -43,6 +41,7 @@ import {
   Legend,
 } from "recharts"
 import { ChartContainer } from "@/components/ui/chart"
+import { useAuth } from "@/hooks/use-auth"
 
 const hourlyData = [
   { time: "00:00", consumption: 2.4, cost: 0.36, solar: 0, grid: 2.4 },
@@ -60,17 +59,17 @@ const hourlyData = [
 ]
 
 const deviceData = [
-  { device: "HVAC System", consumption: 45, status: "active", efficiency: 87, icon: Home, color: "text-blue-400" },
-  { device: "Lighting", consumption: 15, status: "active", efficiency: 92, icon: Lightbulb, color: "text-yellow-400" },
+  { device: "HVAC System", consumption: 45, status: "active", efficiency: 87, icon: Home, color: "text-muted-foreground" },
+  { device: "Lighting", consumption: 15, status: "active", efficiency: 92, icon: Lightbulb, color: "text-warning" },
   {
     device: "Kitchen Appliances",
     consumption: 25,
     status: "active",
     efficiency: 78,
     icon: Factory,
-    color: "text-green-400",
+    color: "text-success",
   },
-  { device: "EV Charging", consumption: 15, status: "charging", efficiency: 95, icon: Car, color: "text-purple-400" },
+  { device: "EV Charging", consumption: 15, status: "charging", efficiency: 95, icon: Car, color: "text-muted-foreground" },
 ]
 
 const weeklyComparison = [
@@ -83,7 +82,15 @@ const weeklyComparison = [
   { day: "Sun", thisWeek: 36.2, lastWeek: 39.8 },
 ]
 
+function greeting() {
+  const hour = new Date().getHours()
+  if (hour < 12) return "Good morning"
+  if (hour < 18) return "Good afternoon"
+  return "Good evening"
+}
+
 export default function Dashboard() {
+  const { user } = useAuth()
   const [currentUsage, setCurrentUsage] = useState(6.4)
   const [weatherData, setWeatherData] = useState({
     temperature: 72,
@@ -110,70 +117,74 @@ export default function Dashboard() {
   const efficiencyScore = 87
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-blue-950 to-slate-900">
-      <Sidebar />
-      <div className="lg:pl-80">
-        <Header />
-        <main className="p-6 space-y-8">
+    <div className="space-y-8">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h1 className="text-2xl font-semibold tracking-tight">{greeting()}{user?.name ? `, ${user.name.split(" ")[0]}` : ""}</h1>
+              <p className="mt-1 text-sm text-muted-foreground">Here&apos;s how your home is using energy today.</p>
+            </div>
+            <Badge variant="outline" className="font-normal text-muted-foreground">Sample data</Badge>
+          </div>
+
           {/* Hero Stats */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            <Card className="glass-card neon-glow">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
+            <Card className="glass-card">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium text-slate-300">Current Usage</CardTitle>
-                <Zap className="h-4 w-4 text-yellow-400 energy-pulse" />
+                <CardTitle className="text-sm font-medium text-muted-foreground">Current Usage</CardTitle>
+                <Zap className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-3xl font-bold text-yellow-400">{currentUsage.toFixed(1)} kW</div>
-                <div className="flex items-center text-xs text-slate-400 mt-2">
-                  <TrendingUp className="h-3 w-3 mr-1 text-green-400" />
+                <div className="text-xl sm:text-2xl font-semibold tabular-nums">{currentUsage.toFixed(1)} kW</div>
+                <div className="flex items-center text-xs text-muted-foreground mt-2">
+                  <TrendingUp className="h-3 w-3 mr-1" />
                   +2.1% from last hour
                 </div>
-                <Progress value={(currentUsage / 10) * 100} className="mt-3 h-2" />
+                <Progress value={(currentUsage / 10) * 100} className="mt-4 h-1.5" />
               </CardContent>
             </Card>
 
             <Card className="glass-card">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium text-slate-300">Daily Total</CardTitle>
-                <Battery className="h-4 w-4 text-blue-400" />
+                <CardTitle className="text-sm font-medium text-muted-foreground">Daily Total</CardTitle>
+                <Battery className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-3xl font-bold text-blue-400">127.3 kWh</div>
-                <div className="flex items-center text-xs text-slate-400 mt-2">
-                  <TrendingDown className="h-3 w-3 mr-1 text-red-400" />
+                <div className="text-xl sm:text-2xl font-semibold tabular-nums">127.3 kWh</div>
+                <div className="flex items-center text-xs text-muted-foreground mt-2">
+                  <TrendingDown className="h-3 w-3 mr-1 text-success" />
                   -5.2% from yesterday
                 </div>
-                <Progress value={65} className="mt-3 h-2" />
+                <Progress value={65} className="mt-4 h-1.5" />
               </CardContent>
             </Card>
 
             <Card className="glass-card">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium text-slate-300">Monthly Cost</CardTitle>
-                <DollarSign className="h-4 w-4 text-green-400" />
+                <CardTitle className="text-sm font-medium text-muted-foreground">Monthly Cost</CardTitle>
+                <DollarSign className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-3xl font-bold text-green-400">${totalSavings.toFixed(2)}</div>
-                <div className="flex items-center text-xs text-slate-400 mt-2">
-                  <CheckCircle className="h-3 w-3 mr-1 text-green-400" />${(monthlyBudget - totalSavings).toFixed(2)}{" "}
+                <div className="text-xl sm:text-2xl font-semibold tabular-nums">${totalSavings.toFixed(2)}</div>
+                <div className="flex items-center text-xs text-muted-foreground mt-2">
+                  <CheckCircle className="h-3 w-3 mr-1 text-success" />${(monthlyBudget - totalSavings).toFixed(2)}{" "}
                   under budget
                 </div>
-                <Progress value={(totalSavings / monthlyBudget) * 100} className="mt-3 h-2" />
+                <Progress value={(totalSavings / monthlyBudget) * 100} className="mt-4 h-1.5" />
               </CardContent>
             </Card>
 
             <Card className="glass-card">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium text-slate-300">Efficiency Score</CardTitle>
-                <div className="text-purple-400 text-lg font-bold">A+</div>
+                <CardTitle className="text-sm font-medium text-muted-foreground">Efficiency Score</CardTitle>
+                <div className="text-sm font-medium text-muted-foreground">A+</div>
               </CardHeader>
               <CardContent>
-                <div className="text-3xl font-bold text-purple-400">{efficiencyScore}%</div>
-                <div className="flex items-center text-xs text-slate-400 mt-2">
-                  <TrendingUp className="h-3 w-3 mr-1 text-green-400" />
+                <div className="text-xl sm:text-2xl font-semibold tabular-nums">{efficiencyScore}%</div>
+                <div className="flex items-center text-xs text-muted-foreground mt-2">
+                  <TrendingUp className="h-3 w-3 mr-1 text-success" />
                   +3% this month
                 </div>
-                <Progress value={efficiencyScore} className="mt-3 h-2" />
+                <Progress value={efficiencyScore} className="mt-4 h-1.5" />
               </CardContent>
             </Card>
           </div>
@@ -193,7 +204,7 @@ export default function Dashboard() {
             {/* Weather Impact */}
             <Card className="glass-card lg:col-span-1">
               <CardHeader>
-                <CardTitle className="text-cyan-400 flex items-center gap-2">
+                <CardTitle className="flex items-center gap-2">
                   <Sun className="w-5 h-5" />
                   Environmental Impact
                 </CardTitle>
@@ -202,41 +213,41 @@ export default function Dashboard() {
               <CardContent className="space-y-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div className="flex items-center gap-3">
-                    <Thermometer className="w-5 h-5 text-red-400" />
+                    <Thermometer className="w-5 h-5 text-muted-foreground" />
                     <div>
-                      <div className="text-sm text-slate-400">Temperature</div>
+                      <div className="text-sm text-muted-foreground">Temperature</div>
                       <div className="font-semibold">{weatherData.temperature.toFixed(0)}°F</div>
                     </div>
                   </div>
                   <div className="flex items-center gap-3">
-                    <Droplets className="w-5 h-5 text-blue-400" />
+                    <Droplets className="w-5 h-5 text-muted-foreground" />
                     <div>
-                      <div className="text-sm text-slate-400">Humidity</div>
+                      <div className="text-sm text-muted-foreground">Humidity</div>
                       <div className="font-semibold">{weatherData.humidity.toFixed(0)}%</div>
                     </div>
                   </div>
                   <div className="flex items-center gap-3">
-                    <Wind className="w-5 h-5 text-gray-400" />
+                    <Wind className="w-5 h-5 text-muted-foreground" />
                     <div>
-                      <div className="text-sm text-slate-400">Wind Speed</div>
+                      <div className="text-sm text-muted-foreground">Wind Speed</div>
                       <div className="font-semibold">{weatherData.windSpeed.toFixed(1)} mph</div>
                     </div>
                   </div>
                   <div className="flex items-center gap-3">
-                    <Sun className="w-5 h-5 text-yellow-400" />
+                    <Sun className="w-5 h-5 text-muted-foreground" />
                     <div>
-                      <div className="text-sm text-slate-400">Solar</div>
+                      <div className="text-sm text-muted-foreground">Solar</div>
                       <div className="font-semibold">{weatherData.solarIrradiance.toFixed(0)} W/m²</div>
                     </div>
                   </div>
                 </div>
 
-                <div className="p-3 rounded-lg bg-blue-500/10 border border-blue-500/20">
+                <div className="p-3 rounded-lg bg-muted/40 border border-border">
                   <div className="flex items-center gap-2 mb-2">
-                    <Sun className="w-4 h-4 text-yellow-400" />
+                    <Sun className="w-4 h-4 text-muted-foreground" />
                     <span className="text-sm font-medium">Solar Forecast</span>
                   </div>
-                  <div className="text-xs text-slate-400">
+                  <div className="text-xs text-muted-foreground">
                     Optimal solar generation expected between 10 AM - 3 PM. Consider scheduling high-energy tasks during
                     peak hours.
                   </div>
@@ -256,7 +267,7 @@ export default function Dashboard() {
             <TabsContent value="consumption" className="space-y-6">
               <Card className="glass-card">
                 <CardHeader>
-                  <CardTitle className="text-cyan-400">24-Hour Energy Pattern</CardTitle>
+                  <CardTitle>24-Hour Energy Pattern</CardTitle>
                   <CardDescription>Detailed consumption and generation breakdown</CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -272,21 +283,21 @@ export default function Dashboard() {
                       <AreaChart data={hourlyData}>
                         <defs>
                           <linearGradient id="consumptionGradient" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="5%" stopColor="#06b6d4" stopOpacity={0.8} />
-                            <stop offset="95%" stopColor="#06b6d4" stopOpacity={0.1} />
+                            <stop offset="5%" stopColor="hsl(var(--chart-1))" stopOpacity={0.8} />
+                            <stop offset="95%" stopColor="hsl(var(--chart-1))" stopOpacity={0.1} />
                           </linearGradient>
                           <linearGradient id="solarGradient" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="5%" stopColor="#fbbf24" stopOpacity={0.8} />
-                            <stop offset="95%" stopColor="#fbbf24" stopOpacity={0.1} />
+                            <stop offset="5%" stopColor="hsl(var(--chart-3))" stopOpacity={0.8} />
+                            <stop offset="95%" stopColor="hsl(var(--chart-3))" stopOpacity={0.1} />
                           </linearGradient>
                         </defs>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
-                        <XAxis dataKey="time" stroke="#64748b" />
-                        <YAxis stroke="#64748b" />
+                        <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                        <XAxis dataKey="time" stroke="hsl(var(--muted-foreground))" />
+                        <YAxis stroke="hsl(var(--muted-foreground))" />
                         <Tooltip
                           contentStyle={{
-                            backgroundColor: "rgba(15, 23, 42, 0.9)",
-                            border: "1px solid rgba(148, 163, 184, 0.2)",
+                            backgroundColor: "hsl(var(--popover))", color: "hsl(var(--popover-foreground))", fontSize: 12,
+                            border: "1px solid hsl(var(--border))",
                             borderRadius: "8px",
                           }}
                         />
@@ -295,7 +306,7 @@ export default function Dashboard() {
                           type="monotone"
                           dataKey="consumption"
                           stackId="1"
-                          stroke="#06b6d4"
+                          stroke="hsl(var(--chart-1))"
                           fill="url(#consumptionGradient)"
                           name="Total Consumption"
                         />
@@ -303,11 +314,11 @@ export default function Dashboard() {
                           type="monotone"
                           dataKey="solar"
                           stackId="2"
-                          stroke="#fbbf24"
+                          stroke="hsl(var(--chart-3))"
                           fill="url(#solarGradient)"
                           name="Solar Generation"
                         />
-                        <Line type="monotone" dataKey="grid" stroke="#8b5cf6" strokeWidth={2} name="Grid Import" />
+                        <Line type="monotone" dataKey="grid" stroke="hsl(var(--chart-4))" strokeWidth={2} name="Grid Import" />
                       </AreaChart>
                     </ResponsiveContainer>
                   </ChartContainer>
@@ -318,7 +329,7 @@ export default function Dashboard() {
             <TabsContent value="comparison" className="space-y-6">
               <Card className="glass-card">
                 <CardHeader>
-                  <CardTitle className="text-cyan-400">Weekly Comparison</CardTitle>
+                  <CardTitle>Weekly Comparison</CardTitle>
                   <CardDescription>This week vs last week consumption</CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -331,19 +342,19 @@ export default function Dashboard() {
                   >
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart data={weeklyComparison}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
-                        <XAxis dataKey="day" stroke="#64748b" />
-                        <YAxis stroke="#64748b" />
+                        <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                        <XAxis dataKey="day" stroke="hsl(var(--muted-foreground))" />
+                        <YAxis stroke="hsl(var(--muted-foreground))" />
                         <Tooltip
                           contentStyle={{
-                            backgroundColor: "rgba(15, 23, 42, 0.9)",
-                            border: "1px solid rgba(148, 163, 184, 0.2)",
+                            backgroundColor: "hsl(var(--popover))", color: "hsl(var(--popover-foreground))", fontSize: 12,
+                            border: "1px solid hsl(var(--border))",
                             borderRadius: "8px",
                           }}
                         />
                         <Legend />
-                        <Bar dataKey="thisWeek" fill="#06b6d4" name="This Week" radius={[4, 4, 0, 0]} />
-                        <Bar dataKey="lastWeek" fill="#64748b" name="Last Week" radius={[4, 4, 0, 0]} />
+                        <Bar dataKey="thisWeek" fill="hsl(var(--chart-1))" name="This Week" radius={[4, 4, 0, 0]} />
+                        <Bar dataKey="lastWeek" fill="hsl(var(--muted-foreground))" name="Last Week" radius={[4, 4, 0, 0]} />
                       </BarChart>
                     </ResponsiveContainer>
                   </ChartContainer>
@@ -391,7 +402,7 @@ export default function Dashboard() {
                           <Progress value={device.efficiency} className="h-2" />
                         </div>
                         <div className="flex justify-between items-center pt-2">
-                          <span className="text-xs text-slate-400">Est. Cost/Day</span>
+                          <span className="text-xs text-muted-foreground">Est. Cost/Day</span>
                           <span className="text-sm font-semibold">${(device.consumption * 0.12).toFixed(2)}</span>
                         </div>
                       </CardContent>
@@ -405,7 +416,7 @@ export default function Dashboard() {
           {/* Quick Actions */}
           <Card className="glass-card">
             <CardHeader>
-              <CardTitle className="text-cyan-400">Quick Actions</CardTitle>
+              <CardTitle>Quick Actions</CardTitle>
               <CardDescription>Optimize your energy usage with one click</CardDescription>
             </CardHeader>
             <CardContent>
@@ -429,8 +440,6 @@ export default function Dashboard() {
               </div>
             </CardContent>
           </Card>
-        </main>
-      </div>
     </div>
   )
 }

@@ -5,8 +5,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Sidebar } from "@/components/layout/sidebar"
-import { Header } from "@/components/layout/header"
 import {
   FileText,
   Download,
@@ -34,7 +32,7 @@ const reportTemplates = [
     size: "2.4 MB",
     format: "PDF",
     icon: BarChart3,
-    color: "text-blue-400",
+    color: "text-muted-foreground",
   },
   {
     id: 2,
@@ -46,7 +44,7 @@ const reportTemplates = [
     size: "1.8 MB",
     format: "Excel",
     icon: Zap,
-    color: "text-yellow-400",
+    color: "text-warning",
   },
   {
     id: 3,
@@ -58,7 +56,7 @@ const reportTemplates = [
     size: "3.1 MB",
     format: "PDF",
     icon: DollarSign,
-    color: "text-green-400",
+    color: "text-success",
   },
   {
     id: 4,
@@ -70,7 +68,7 @@ const reportTemplates = [
     size: "2.7 MB",
     format: "PDF",
     icon: Leaf,
-    color: "text-emerald-400",
+    color: "text-success",
   },
   {
     id: 5,
@@ -82,7 +80,7 @@ const reportTemplates = [
     size: "1.5 MB",
     format: "Excel",
     icon: TrendingUp,
-    color: "text-purple-400",
+    color: "text-muted-foreground",
   },
 ]
 
@@ -161,25 +159,21 @@ export default function ReportsPage() {
   )
 
   return (
-    <div className="flex min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
-      <Sidebar />
-      <div className="flex-1 lg:ml-80">
-        <Header />
-        <main className="p-6 space-y-6">
+    <div className="space-y-6">
           {/* Page Header */}
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-3xl font-bold bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">
+              <h1 className="text-2xl font-semibold tracking-tight">
                 Reports & Analytics
               </h1>
-              <p className="text-muted-foreground mt-2">Generate detailed reports and schedule automated analytics</p>
+              <p className="mt-1 text-sm text-muted-foreground">Generate detailed reports and schedule automated analytics</p>
             </div>
             <div className="flex items-center gap-4">
               <Button variant="outline" className="gap-2">
                 <Calendar className="w-4 h-4" />
                 Schedule Report
               </Button>
-              <Button className="gap-2 bg-gradient-to-r from-blue-500 to-purple-500">
+              <Button className="gap-2">
                 <Plus className="w-4 h-4" />
                 Create Custom Report
               </Button>
@@ -187,11 +181,11 @@ export default function ReportsPage() {
           </div>
 
           {/* Quick Stats */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
             <Card className="glass-card hover-lift">
               <CardContent className="p-4">
                 <div className="flex items-center gap-3">
-                  <FileText className="w-5 h-5 text-blue-400" />
+                  <FileText className="w-5 h-5 text-muted-foreground" />
                   <div>
                     <div className="text-2xl font-bold">24</div>
                     <div className="text-xs text-muted-foreground">Total Reports</div>
@@ -203,7 +197,7 @@ export default function ReportsPage() {
             <Card className="glass-card hover-lift">
               <CardContent className="p-4">
                 <div className="flex items-center gap-3">
-                  <Clock className="w-5 h-5 text-green-400" />
+                  <Clock className="w-5 h-5 text-success" />
                   <div>
                     <div className="text-2xl font-bold">3</div>
                     <div className="text-xs text-muted-foreground">Scheduled</div>
@@ -215,7 +209,7 @@ export default function ReportsPage() {
             <Card className="glass-card hover-lift">
               <CardContent className="p-4">
                 <div className="flex items-center gap-3">
-                  <Download className="w-5 h-5 text-purple-400" />
+                  <Download className="w-5 h-5 text-muted-foreground" />
                   <div>
                     <div className="text-2xl font-bold">156</div>
                     <div className="text-xs text-muted-foreground">Downloads</div>
@@ -227,7 +221,7 @@ export default function ReportsPage() {
             <Card className="glass-card hover-lift">
               <CardContent className="p-4">
                 <div className="flex items-center gap-3">
-                  <Mail className="w-5 h-5 text-yellow-400" />
+                  <Mail className="w-5 h-5 text-muted-foreground" />
                   <div>
                     <div className="text-2xl font-bold">12</div>
                     <div className="text-xs text-muted-foreground">Auto-sent</div>
@@ -271,7 +265,7 @@ export default function ReportsPage() {
                   <Card key={template.id} className="glass-card hover-lift">
                     <CardHeader className="pb-3">
                       <div className="flex items-center gap-3">
-                        <div className="p-2 rounded-lg bg-gradient-to-br from-blue-500/20 to-purple-500/20">
+                        <div className="p-2 rounded-lg bg-secondary">
                           <template.icon className={`w-5 h-5 ${template.color}`} />
                         </div>
                         <div className="flex-1">
@@ -376,7 +370,7 @@ export default function ReportsPage() {
                       className="flex items-center justify-between p-4 border border-white/10 rounded-lg"
                     >
                       <div className="flex items-center gap-4">
-                        <FileText className="w-5 h-5 text-blue-400" />
+                        <FileText className="w-5 h-5 text-muted-foreground" />
                         <div>
                           <h4 className="font-medium">{report.name}</h4>
                           <div className="flex items-center gap-4 text-sm text-muted-foreground">
@@ -477,8 +471,6 @@ export default function ReportsPage() {
               </Card>
             </TabsContent>
           </Tabs>
-        </main>
-      </div>
     </div>
   )
 }

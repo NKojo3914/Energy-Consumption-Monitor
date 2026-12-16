@@ -9,8 +9,6 @@ import { Badge } from "@/components/ui/badge"
 import { Progress } from "@/components/ui/progress"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart"
-import { Sidebar } from "@/components/layout/sidebar"
-import { Header } from "@/components/layout/header"
 import {
   Leaf,
   TrendingUp,
@@ -36,10 +34,10 @@ const efficiencyData = [
 ]
 
 const deviceEfficiency = [
-  { name: "HVAC System", efficiency: 85, potential: 15, color: "#3b82f6" },
-  { name: "Water Heater", efficiency: 78, potential: 22, color: "#10b981" },
-  { name: "Lighting", efficiency: 92, potential: 8, color: "#f59e0b" },
-  { name: "Appliances", efficiency: 73, potential: 27, color: "#ef4444" },
+  { name: "HVAC System", efficiency: 85, potential: 15, color: "hsl(var(--chart-2))" },
+  { name: "Water Heater", efficiency: 78, potential: 22, color: "hsl(var(--chart-1))" },
+  { name: "Lighting", efficiency: 92, potential: 8, color: "hsl(var(--chart-3))" },
+  { name: "Appliances", efficiency: 73, potential: 27, color: "hsl(var(--destructive))" },
 ]
 
 const recommendations = [
@@ -112,25 +110,21 @@ export default function EfficiencyPage() {
   const carbonReduction = 1.2
 
   return (
-    <div className="flex min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
-      <Sidebar />
-      <div className="flex-1 lg:ml-80">
-        <Header />
-        <main className="p-6 space-y-6">
+    <div className="space-y-6">
           {/* Page Header */}
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-3xl font-bold bg-gradient-to-r from-green-400 to-emerald-400 bg-clip-text text-transparent">
+              <h1 className="text-2xl font-semibold tracking-tight">
                 Energy Efficiency
               </h1>
-              <p className="text-muted-foreground mt-2">Optimize your energy usage and reduce environmental impact</p>
+              <p className="mt-1 text-sm text-muted-foreground">Optimize your energy usage and reduce environmental impact</p>
             </div>
             <div className="flex items-center gap-4">
               <Button variant="outline" className="gap-2">
                 <Calendar className="w-4 h-4" />
                 Last 6 Months
               </Button>
-              <Button className="gap-2 bg-gradient-to-r from-green-500 to-emerald-500">
+              <Button className="gap-2">
                 <BarChart3 className="w-4 h-4" />
                 Generate Report
               </Button>
@@ -138,14 +132,14 @@ export default function EfficiencyPage() {
           </div>
 
           {/* Key Metrics */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
             <Card className="glass-card hover-lift">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Current Efficiency</CardTitle>
-                <Target className="h-4 w-4 text-green-500" />
+                <Target className="h-4 w-4 text-success" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold text-green-400">{currentEfficiency}%</div>
+                <div className="text-xl sm:text-2xl font-semibold tabular-nums">{currentEfficiency}%</div>
                 <div className="flex items-center gap-2 mt-2">
                   <Progress value={currentEfficiency} className="flex-1" />
                   <Badge variant="secondary" className="text-xs">
@@ -158,12 +152,12 @@ export default function EfficiencyPage() {
             <Card className="glass-card hover-lift">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Monthly Savings</CardTitle>
-                <TrendingUp className="h-4 w-4 text-blue-500" />
+                <TrendingUp className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold text-blue-400">${monthlySavings}</div>
+                <div className="text-xl sm:text-2xl font-semibold tabular-nums">${monthlySavings}</div>
                 <p className="text-xs text-muted-foreground mt-2">
-                  <span className="text-green-400">+12%</span> from last month
+                  <span className="text-success">+12%</span> from last month
                 </p>
               </CardContent>
             </Card>
@@ -171,10 +165,10 @@ export default function EfficiencyPage() {
             <Card className="glass-card hover-lift">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Carbon Reduction</CardTitle>
-                <Leaf className="h-4 w-4 text-emerald-500" />
+                <Leaf className="h-4 w-4 text-success" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold text-emerald-400">{carbonReduction} tons</div>
+                <div className="text-xl sm:text-2xl font-semibold tabular-nums">{carbonReduction} tons</div>
                 <p className="text-xs text-muted-foreground mt-2">CO₂ saved this month</p>
               </CardContent>
             </Card>
@@ -182,10 +176,10 @@ export default function EfficiencyPage() {
             <Card className="glass-card hover-lift">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Efficiency Score</CardTitle>
-                <Award className="h-4 w-4 text-yellow-500" />
+                <Award className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold text-yellow-400">A+</div>
+                <div className="text-xl sm:text-2xl font-semibold tabular-nums">A+</div>
                 <p className="text-xs text-muted-foreground mt-2">Top 5% in your area</p>
               </CardContent>
             </Card>
@@ -197,7 +191,7 @@ export default function EfficiencyPage() {
             <Card className="glass-card hover-lift">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <TrendingUp className="w-5 h-5 text-green-500" />
+                  <TrendingUp className="w-5 h-5 text-success" />
                   Efficiency Trend
                 </CardTitle>
                 <CardDescription>Monthly efficiency performance vs targets</CardDescription>
@@ -205,31 +199,31 @@ export default function EfficiencyPage() {
               <CardContent>
                 <ChartContainer
                   config={{
-                    efficiency: { label: "Efficiency", color: "#10b981" },
-                    target: { label: "Target", color: "#6b7280" },
+                    efficiency: { label: "Efficiency", color: "hsl(var(--chart-1))" },
+                    target: { label: "Target", color: "hsl(var(--muted-foreground))" },
                   }}
                   className="h-[300px]"
                 >
                   <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={efficiencyData}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
-                      <XAxis dataKey="month" stroke="#9ca3af" />
-                      <YAxis stroke="#9ca3af" />
+                      <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                      <XAxis dataKey="month" stroke="hsl(var(--muted-foreground))" />
+                      <YAxis stroke="hsl(var(--muted-foreground))" />
                       <ChartTooltip content={<ChartTooltipContent />} />
                       <Line
                         type="monotone"
                         dataKey="efficiency"
-                        stroke="#10b981"
+                        stroke="hsl(var(--chart-1))"
                         strokeWidth={3}
-                        dot={{ fill: "#10b981", strokeWidth: 2, r: 4 }}
+                        dot={{ fill: "hsl(var(--chart-1))", strokeWidth: 2, r: 4 }}
                       />
                       <Line
                         type="monotone"
                         dataKey="target"
-                        stroke="#6b7280"
+                        stroke="hsl(var(--muted-foreground))"
                         strokeWidth={2}
                         strokeDasharray="5 5"
-                        dot={{ fill: "#6b7280", strokeWidth: 2, r: 3 }}
+                        dot={{ fill: "hsl(var(--muted-foreground))", strokeWidth: 2, r: 3 }}
                       />
                     </LineChart>
                   </ResponsiveContainer>
@@ -241,7 +235,7 @@ export default function EfficiencyPage() {
             <Card className="glass-card hover-lift">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <Leaf className="w-5 h-5 text-emerald-500" />
+                  <Leaf className="w-5 h-5 text-success" />
                   Carbon Footprint
                 </CardTitle>
                 <CardDescription>Monthly CO₂ emissions and reduction progress</CardDescription>
@@ -249,31 +243,31 @@ export default function EfficiencyPage() {
               <CardContent>
                 <ChartContainer
                   config={{
-                    current: { label: "Current", color: "#ef4444" },
-                    target: { label: "Target", color: "#10b981" },
+                    current: { label: "Current", color: "hsl(var(--destructive))" },
+                    target: { label: "Target", color: "hsl(var(--chart-1))" },
                   }}
                   className="h-[300px]"
                 >
                   <ResponsiveContainer width="100%" height="100%">
                     <AreaChart data={carbonFootprint}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
-                      <XAxis dataKey="month" stroke="#9ca3af" />
-                      <YAxis stroke="#9ca3af" />
+                      <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                      <XAxis dataKey="month" stroke="hsl(var(--muted-foreground))" />
+                      <YAxis stroke="hsl(var(--muted-foreground))" />
                       <ChartTooltip content={<ChartTooltipContent />} />
                       <Area
                         type="monotone"
                         dataKey="current"
                         stackId="1"
-                        stroke="#ef4444"
-                        fill="#ef4444"
+                        stroke="hsl(var(--destructive))"
+                        fill="hsl(var(--destructive))"
                         fillOpacity={0.3}
                       />
                       <Area
                         type="monotone"
                         dataKey="target"
                         stackId="2"
-                        stroke="#10b981"
-                        fill="#10b981"
+                        stroke="hsl(var(--chart-1))"
+                        fill="hsl(var(--chart-1))"
                         fillOpacity={0.3}
                       />
                     </AreaChart>
@@ -287,7 +281,7 @@ export default function EfficiencyPage() {
           <Card className="glass-card hover-lift">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Zap className="w-5 h-5 text-blue-500" />
+                <Zap className="w-5 h-5 text-muted-foreground" />
                 Device Efficiency Analysis
               </CardTitle>
               <CardDescription>Current efficiency and improvement potential by device category</CardDescription>
@@ -319,7 +313,7 @@ export default function EfficiencyPage() {
           <Card className="glass-card hover-lift">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Lightbulb className="w-5 h-5 text-yellow-500" />
+                <Lightbulb className="w-5 h-5 text-muted-foreground" />
                 AI-Powered Recommendations
               </CardTitle>
               <CardDescription>Personalized suggestions to improve your energy efficiency</CardDescription>
@@ -338,8 +332,8 @@ export default function EfficiencyPage() {
                       key={rec.id}
                       className="flex items-start gap-4 p-4 rounded-lg border border-white/10 hover:border-white/20 transition-colors"
                     >
-                      <div className="p-2 rounded-lg bg-gradient-to-br from-blue-500/20 to-purple-500/20">
-                        <rec.icon className="w-5 h-5 text-blue-400" />
+                      <div className="p-2 rounded-lg bg-secondary">
+                        <rec.icon className="w-5 h-5 text-muted-foreground" />
                       </div>
                       <div className="flex-1 space-y-2">
                         <div className="flex items-center justify-between">
@@ -355,7 +349,7 @@ export default function EfficiencyPage() {
                         </div>
                         <p className="text-sm text-muted-foreground">{rec.description}</p>
                         <div className="flex items-center justify-between">
-                          <span className="text-sm font-medium text-green-400">{rec.savings}</span>
+                          <span className="text-sm font-medium text-success">{rec.savings}</span>
                           <Button size="sm" variant="outline">
                             Learn More
                           </Button>
@@ -367,8 +361,6 @@ export default function EfficiencyPage() {
               </Tabs>
             </CardContent>
           </Card>
-        </main>
-      </div>
     </div>
   )
 }

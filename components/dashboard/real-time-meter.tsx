@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Progress } from "@/components/ui/progress"
 import { Badge } from "@/components/ui/badge"
 import { Zap, TrendingUp, TrendingDown, AlertTriangle } from "lucide-react"
 
@@ -55,9 +54,9 @@ export function RealTimeMeter() {
   const getTrendIcon = () => {
     switch (trend) {
       case "up":
-        return <TrendingUp className="w-4 h-4 text-red-400" />
+        return <TrendingUp className="w-4 h-4 text-destructive" />
       case "down":
-        return <TrendingDown className="w-4 h-4 text-green-400" />
+        return <TrendingDown className="w-4 h-4 text-success" />
       default:
         return <div className="w-4 h-4" />
     }
@@ -69,80 +68,64 @@ export function RealTimeMeter() {
     return "default"
   }
 
+  const MAX_KW = 10
+  const pct = Math.min(1, data.current / MAX_KW)
+  // 270° gauge arc: r=52, circumference ≈ 326.7, visible track = 75%.
+  const C = 2 * Math.PI * 52
+  const track = C * 0.75
+  const params = [
+    { label: "Voltage", value: `${data.voltage.toFixed(1)} V`, ok: data.voltage >= 220 && data.voltage <= 250 },
+    { label: "Frequency", value: `${data.frequency.toFixed(2)} Hz`, ok: data.frequency >= 59.5 && data.frequency <= 60.5 },
+    { label: "Power factor", value: data.powerFactor.toFixed(2), ok: data.powerFactor >= 0.9 },
+    { label: "Temperature", value: `${data.temperature.toFixed(0)}°F`, ok: data.temperature <= 75 },
+  ]
+
   return (
-    <Card className="glass-card neon-glow">
-      <CardHeader>
-        <div className="flex items-center justify-between">
-          <div>
-            <CardTitle className="text-cyan-400 flex items-center gap-2">
-              <Zap className="w-5 h-5" />
-              Live Energy Meter
-            </CardTitle>
-            <CardDescription>Real-time electrical parameters</CardDescription>
-          </div>
-          <Badge variant={data.current > 8 ? "destructive" : "default"} className="gap-2">
-            {getTrendIcon()}
-            {trend === "up" ? "Rising" : trend === "down" ? "Falling" : "Stable"}
-          </Badge>
+    <Card className="glass-card h-full">
+      <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0">
+        <div className="min-w-0">
+          <CardTitle className="flex items-center gap-2">
+            <Zap className="h-4 w-4 text-muted-foreground" />
+            Live meter
+          </CardTitle>
+          <CardDescription className="mt-1">Real-time electrical parameters</CardDescription>
         </div>
+        <Badge variant="outline" className="shrink-0 gap-1 font-normal">
+          {getTrendIcon()}
+          {trend === "up" ? "Rising" : trend === "down" ? "Falling" : "Stable"}
+        </Badge>
       </CardHeader>
       <CardContent className="space-y-6">
-        {/* Main Power Display */}
-        <div className="flex items-center justify-center">
-          <div className="relative">
-            <div className="w-40 h-40 rounded-full border-4 border-slate-700 flex items-center justify-center floating">
-              <div className="text-center">
-                <div className="text-3xl font-bold text-yellow-400 energy-pulse">{data.current.toFixed(1)}</div>
-                <div className="text-sm text-slate-400">kW</div>
-              </div>
+        <div className="flex justify-center">
+          <div className="relative h-36 w-36">
+            <svg viewBox="0 0 120 120" className="h-full w-full rotate-[135deg]" aria-hidden="true">
+              <circle cx="60" cy="60" r="52" fill="none" strokeWidth="8" strokeLinecap="round"
+                className="stroke-secondary" strokeDasharray={`${track} ${C}`} />
+              <circle cx="60" cy="60" r="52" fill="none" strokeWidth="8" strokeLinecap="round"
+                className={data.current > 8 ? "stroke-destructive" : "stroke-primary"}
+                strokeDasharray={`${track * pct} ${C}`}
+                style={{ transition: "stroke-dasharray 600ms ease-out" }} />
+            </svg>
+            <div className="absolute inset-0 flex flex-col items-center justify-center">
+              <span className="text-3xl font-semibold tabular-nums">{data.current.toFixed(1)}</span>
+              <span className="text-xs text-muted-foreground">kW of {MAX_KW}</span>
             </div>
-            <div
-              className="absolute inset-0 rounded-full border-4 border-transparent border-t-yellow-400 animate-spin"
-              style={{ animationDuration: `${3 - data.current / 10}s` }}
-            />
           </div>
         </div>
 
-        {/* Parameter Grid */}
-        <div className="grid grid-cols-2 gap-4">
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-slate-400">Voltage</span>
-              <Badge variant={getStatusColor(data.voltage, 220, 250)}>{data.voltage.toFixed(1)}V</Badge>
+        <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
+          {params.map((p) => (
+            <div key={p.label} className="flex items-center justify-between gap-2">
+              <dt className="text-muted-foreground">{p.label}</dt>
+              <dd className={p.ok ? "font-medium tabular-nums" : "font-medium tabular-nums text-destructive"}>{p.value}</dd>
             </div>
-            <Progress value={((data.voltage - 220) / 30) * 100} className="h-2" />
-          </div>
+          ))}
+        </dl>
 
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-slate-400">Frequency</span>
-              <Badge variant={getStatusColor(data.frequency, 59.5, 60.5)}>{data.frequency.toFixed(1)}Hz</Badge>
-            </div>
-            <Progress value={((data.frequency - 59.5) / 1) * 100} className="h-2" />
-          </div>
-
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-slate-400">Power Factor</span>
-              <Badge variant={getStatusColor(data.powerFactor, 0.9, 1.0)}>{data.powerFactor.toFixed(2)}</Badge>
-            </div>
-            <Progress value={data.powerFactor * 100} className="h-2" />
-          </div>
-
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-slate-400">Temperature</span>
-              <Badge variant={getStatusColor(data.temperature, 60, 75)}>{data.temperature.toFixed(0)}°F</Badge>
-            </div>
-            <Progress value={((data.temperature - 60) / 20) * 100} className="h-2" />
-          </div>
-        </div>
-
-        {/* Alerts */}
         {(data.current > 8 || data.temperature > 75) && (
-          <div className="flex items-center gap-2 p-3 rounded-lg bg-red-500/10 border border-red-500/20">
-            <AlertTriangle className="w-4 h-4 text-red-400" />
-            <span className="text-sm text-red-400">
+          <div className="flex items-center gap-2 rounded-lg border border-destructive/25 bg-destructive/10 p-3">
+            <AlertTriangle className="h-4 w-4 shrink-0 text-destructive" />
+            <span className="text-sm text-destructive">
               {data.current > 8 && "High power consumption detected. "}
               {data.temperature > 75 && "Equipment temperature elevated."}
             </span>

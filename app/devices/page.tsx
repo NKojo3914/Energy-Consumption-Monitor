@@ -1,8 +1,6 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { Sidebar } from "@/components/layout/sidebar"
-import { Header } from "@/components/layout/header"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -39,6 +37,7 @@ import {
   Wifi,
   WifiOff,
   Plus,
+  Trash2,
 } from "lucide-react"
 import { toast } from "@/hooks/use-toast"
 import { useDevices } from "@/hooks/use-api"
@@ -80,7 +79,7 @@ const initialDevices: Device[] = [
     room: "Living Room",
     type: "Lighting",
     icon: Lightbulb,
-    color: "text-yellow-400",
+    color: "text-warning",
     status: "on",
     isOnline: true,
     consumption: 0.08,
@@ -95,7 +94,7 @@ const initialDevices: Device[] = [
     room: "Bedroom",
     type: "HVAC",
     icon: Thermometer,
-    color: "text-blue-400",
+    color: "text-muted-foreground",
     status: "off",
     isOnline: true,
     consumption: 0,
@@ -110,7 +109,7 @@ const initialDevices: Device[] = [
     room: "Kitchen",
     type: "Appliance",
     icon: Refrigerator,
-    color: "text-cyan-400",
+    color: "text-primary",
     status: "on",
     isOnline: true,
     consumption: 0.15,
@@ -124,7 +123,7 @@ const initialDevices: Device[] = [
     room: "Garage",
     type: "EV",
     icon: Car,
-    color: "text-green-400",
+    color: "text-success",
     status: "standby",
     isOnline: false,
     consumption: 0,
@@ -138,7 +137,7 @@ const initialDevices: Device[] = [
     room: "Living Room",
     type: "Entertainment",
     icon: Tv,
-    color: "text-purple-400",
+    color: "text-muted-foreground",
     status: "off",
     isOnline: true,
     consumption: 0,
@@ -152,7 +151,7 @@ const initialDevices: Device[] = [
     room: "Laundry",
     type: "Appliance",
     icon: WashingMachine,
-    color: "text-blue-300",
+    color: "text-muted-foreground",
     status: "error",
     isOnline: false,
     consumption: 0,
@@ -189,41 +188,41 @@ export default function Devices() {
   function mapBackendDevice(backendDevice: any): Device {
     // Map icon and color based on type or name (customize as needed)
     let icon = Lightbulb
-    let color = "text-yellow-400"
+    let color = "text-warning"
     switch (backendDevice.type) {
       case "Lighting":
       case "lighting":
         icon = Lightbulb
-        color = "text-yellow-400"
+        color = "text-warning"
         break
       case "HVAC":
       case "hvac":
         icon = Thermometer
-        color = "text-blue-400"
+        color = "text-muted-foreground"
         break
       case "Appliance":
       case "appliance":
         if (backendDevice.name?.toLowerCase().includes("fridge")) {
           icon = Refrigerator
-          color = "text-cyan-400"
+          color = "text-primary"
         } else if (backendDevice.name?.toLowerCase().includes("washer")) {
           icon = WashingMachine
-          color = "text-blue-300"
+          color = "text-muted-foreground"
         }
         break
       case "EV":
       case "ev":
         icon = Car
-        color = "text-green-400"
+        color = "text-success"
         break
       case "Entertainment":
       case "entertainment":
         icon = Tv
-        color = "text-purple-400"
+        color = "text-muted-foreground"
         break
       default:
         icon = Lightbulb
-        color = "text-yellow-400"
+        color = "text-warning"
     }
     return {
       id: backendDevice.id,
@@ -272,23 +271,23 @@ export default function Devices() {
   const getStatusColor = (status: string) => {
     switch (status) {
       case "on":
-        return "bg-green-500"
+        return "bg-success"
       case "off":
-        return "bg-gray-500"
+        return "bg-muted-foreground/50"
       case "standby":
-        return "bg-yellow-500"
+        return "bg-warning"
       case "error":
-        return "bg-red-500"
+        return "bg-destructive"
       default:
-        return "bg-gray-500"
+        return "bg-muted-foreground/50"
     }
   }
 
   const getStatusIcon = (device: Device) => {
-    if (!device.isOnline) return <WifiOff className="w-4 h-4 text-red-400" />
-    if (device.status === "error") return <AlertTriangle className="w-4 h-4 text-red-400" />
-    if (device.status === "on") return <CheckCircle className="w-4 h-4 text-green-400" />
-    return <Clock className="w-4 h-4 text-yellow-400" />
+    if (!device.isOnline) return <WifiOff className="w-4 h-4 text-destructive" />
+    if (device.status === "error") return <AlertTriangle className="w-4 h-4 text-destructive" />
+    if (device.status === "on") return <CheckCircle className="w-4 h-4 text-success" />
+    return <Clock className="w-4 h-4 text-muted-foreground" />
   }
 
   const totalConsumption = devices.reduce((sum, device) => sum + device.consumption, 0)
@@ -355,25 +354,21 @@ export default function Devices() {
   // --- End helpers ---
 
   if (devicesLoading) return <div className="p-6">Loading devices...</div>
-  if (error) return <div className="p-6 text-red-500">Error: {error}</div>
+  if (error) return <div className="p-6 text-destructive">Error: {error}</div>
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-blue-950 to-slate-900">
-      <Sidebar />
-      <div className="lg:pl-80">
-        <Header />
-        <main className="p-6 space-y-8">
+    <div className="space-y-8">
           {/* Page Header */}
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <div>
-              <h1 className="text-3xl font-bold bg-gradient-to-r from-cyan-400 to-blue-400 bg-clip-text text-transparent">
+              <h1 className="text-2xl font-semibold tracking-tight">
                 Device Management
               </h1>
-              <p className="text-slate-400 mt-1">Monitor and control your smart devices</p>
+              <p className="text-muted-foreground mt-1">Monitor and control your smart devices</p>
             </div>
             <Dialog open={addDialogOpen} onOpenChange={setAddDialogOpen}>
               <DialogTrigger asChild>
-                <Button className="bg-gradient-to-r from-cyan-500 to-blue-500 hover:from-cyan-600 hover:to-blue-600">
+                <Button >
                   <Plus className="w-4 h-4 mr-2" />
                   Add Device
                 </Button>
@@ -416,7 +411,7 @@ export default function Devices() {
                         room: form.room,
                         type: form.type,
                         icon: Lightbulb, // You can improve this by mapping type to icon
-                        color: "text-yellow-400",
+                        color: "text-warning",
                         status: "off",
                         isOnline: form.isOnline,
                         consumption: 0,
@@ -461,7 +456,7 @@ export default function Devices() {
                     <Label htmlFor="device-type">Type</Label>
                     <select
                       id="device-type"
-                      className="w-full rounded-md bg-slate-800 border border-slate-600 text-sm p-2"
+                      className="w-full rounded-md bg-background border border-input text-sm p-2"
                       value={form.type}
                       onChange={e => setForm(f => ({ ...f, type: e.target.value }))}
                     >
@@ -503,22 +498,22 @@ export default function Devices() {
                     />
                     <Label htmlFor="device-online">Online</Label>
                   </div>
-                  <Button type="submit" className="w-full mt-2 bg-cyan-600 hover:bg-cyan-700">Add Device</Button>
+                  <Button type="submit" className="w-full mt-2">Add Device</Button>
                 </form>
               </DialogContent>
             </Dialog>
           </div>
 
           {/* Overview Stats */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
             <Card className="glass-card">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium text-slate-300">Total Devices</CardTitle>
-                <Home className="h-4 w-4 text-cyan-400" />
+                <CardTitle className="text-sm font-medium text-muted-foreground">Total Devices</CardTitle>
+                <Home className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold text-cyan-400">{devices.length}</div>
-                <div className="text-xs text-slate-400 mt-1">
+                <div className="text-xl sm:text-2xl font-semibold tabular-nums">{devices.length}</div>
+                <div className="text-xs text-muted-foreground mt-1">
                   {activeDevices} active, {devices.length - activeDevices - offlineDevices} standby
                 </div>
               </CardContent>
@@ -526,38 +521,38 @@ export default function Devices() {
 
             <Card className="glass-card">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium text-slate-300">Total Consumption</CardTitle>
-                <Zap className="h-4 w-4 text-yellow-400" />
+                <CardTitle className="text-sm font-medium text-muted-foreground">Total Consumption</CardTitle>
+                <Zap className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold text-yellow-400">{totalConsumption.toFixed(1)} kW</div>
-                <div className="text-xs text-slate-400 mt-1">Real-time power draw</div>
+                <div className="text-xl sm:text-2xl font-semibold tabular-nums">{totalConsumption.toFixed(1)} kW</div>
+                <div className="text-xs text-muted-foreground mt-1">Real-time power draw</div>
               </CardContent>
             </Card>
 
             <Card className="glass-card">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium text-slate-300">Online Status</CardTitle>
-                <Wifi className="h-4 w-4 text-green-400" />
+                <CardTitle className="text-sm font-medium text-muted-foreground">Online Status</CardTitle>
+                <Wifi className="h-4 w-4 text-success" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold text-green-400">
+                <div className="text-xl sm:text-2xl font-semibold tabular-nums">
                   {devices.length - offlineDevices}/{devices.length}
                 </div>
-                <div className="text-xs text-slate-400 mt-1">{offlineDevices > 0 && `${offlineDevices} offline`}</div>
+                <div className="text-xs text-muted-foreground mt-1">{offlineDevices > 0 && `${offlineDevices} offline`}</div>
               </CardContent>
             </Card>
 
             <Card className="glass-card">
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium text-slate-300">Avg Efficiency</CardTitle>
-                <TrendingUp className="h-4 w-4 text-purple-400" />
+                <CardTitle className="text-sm font-medium text-muted-foreground">Avg Efficiency</CardTitle>
+                <TrendingUp className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold text-purple-400">
+                <div className="text-xl sm:text-2xl font-semibold tabular-nums">
                   {Math.round(devices.reduce((sum, d) => sum + d.efficiency, 0) / devices.length)}%
                 </div>
-                <div className="text-xs text-slate-400 mt-1">Across all devices</div>
+                <div className="text-xs text-muted-foreground mt-1">Across all devices</div>
               </CardContent>
             </Card>
           </div>
@@ -571,7 +566,7 @@ export default function Devices() {
               onCheckedChange={setUseBackend}
               className="ml-2"
             />
-            <span className="text-xs text-slate-400">{useBackend ? "Backend" : "Mock"}</span>
+            <span className="text-xs text-muted-foreground">{useBackend ? "Backend" : "Mock"}</span>
           </div>
 
           {/* Filters */}
@@ -582,7 +577,7 @@ export default function Devices() {
                 id="room-filter"
                 value={selectedRoom}
                 onChange={(e) => setSelectedRoom(e.target.value)}
-                className="px-3 py-1 rounded-md bg-slate-800 border border-slate-600 text-sm"
+                className="px-3 py-1 rounded-md bg-background border border-input text-sm"
               >
                 {rooms.map((room) => (
                   <option key={room} value={room}>
@@ -597,7 +592,7 @@ export default function Devices() {
                 id="type-filter"
                 value={selectedType}
                 onChange={(e) => setSelectedType(e.target.value)}
-                className="px-3 py-1 rounded-md bg-slate-800 border border-slate-600 text-sm"
+                className="px-3 py-1 rounded-md bg-background border border-input text-sm"
               >
                 {types.map((type) => (
                   <option key={type} value={type}>
@@ -613,13 +608,14 @@ export default function Devices() {
             {filteredDevices.map((device) => {
               const IconComponent = device.icon
               return (
-                <Card key={device.id} className="glass-card hover:neon-glow transition-all duration-300">
+                <Card key={device.id} className="glass-card hover-lift">
                   <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
                     <div className="flex items-center gap-3">
-                      <div className="relative">
-                        <IconComponent className={`h-8 w-8 ${device.color}`} />
+                      <div className="relative flex h-10 w-10 items-center justify-center rounded-lg bg-secondary">
+                        <IconComponent className="h-5 w-5 text-muted-foreground" />
                         <div
-                          className={`absolute -bottom-1 -right-1 w-3 h-3 rounded-full ${getStatusColor(device.status)}`}
+                          className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-card ${getStatusColor(device.status)}`}
+                          title={device.status}
                         />
                       </div>
                       <div>
@@ -639,7 +635,7 @@ export default function Devices() {
                         </DialogTrigger>
                         <DialogContent className="glass-card">
                           <DialogHeader>
-                            <DialogTitle className="text-cyan-400">{device.name} Settings</DialogTitle>
+                            <DialogTitle>{device.name} Settings</DialogTitle>
                             <DialogDescription>Configure device parameters and scheduling</DialogDescription>
                           </DialogHeader>
                           <div className="space-y-6 py-4">
@@ -748,11 +744,13 @@ export default function Devices() {
                         </DialogContent>
                       </Dialog>
                       <Button
-                        variant="destructive"
+                        variant="ghost"
                         size="icon"
-                        className="h-8 w-8"
+                        className="h-8 w-8 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                         title="Remove device"
+                        aria-label={`Remove ${device.name}`}
                         onClick={async () => {
+                          if (!window.confirm(`Remove ${device.name}?`)) return
                           setDevices((prev) => prev.filter((d) => d.id !== device.id))
                           toast({ title: "Device removed", description: `${device.name} has been removed.` })
                           if (useBackend) {
@@ -760,15 +758,14 @@ export default function Devices() {
                           }
                         }}
                       >
-                        <span className="sr-only">Remove</span>
-                        ×
+                        <Trash2 className="h-4 w-4" />
                       </Button>
                     </div>
                   </CardHeader>
                   <CardContent className="space-y-4">
                     {/* Power Toggle */}
                     <div className="flex items-center justify-between">
-                      <span className="text-sm text-slate-400">Power</span>
+                      <span className="text-sm text-muted-foreground">Power</span>
                       <Switch
                         checked={device.status === "on"}
                         onCheckedChange={() => toggleDevice(device.id)}
@@ -779,7 +776,7 @@ export default function Devices() {
                     {/* Consumption */}
                     <div className="space-y-2">
                       <div className="flex justify-between text-sm">
-                        <span className="text-slate-400">Current Draw</span>
+                        <span className="text-muted-foreground">Current Draw</span>
                         <span className="font-semibold">{device.consumption.toFixed(1)} kW</span>
                       </div>
                       <Progress value={(device.consumption / (device.power / 1000)) * 100} className="h-2" />
@@ -788,16 +785,16 @@ export default function Devices() {
                     {/* Efficiency */}
                     <div className="space-y-2">
                       <div className="flex justify-between text-sm">
-                        <span className="text-slate-400">Efficiency</span>
+                        <span className="text-muted-foreground">Efficiency</span>
                         <Badge variant={device.efficiency > 85 ? "default" : "secondary"}>{device.efficiency}%</Badge>
                       </div>
                       <Progress value={device.efficiency} className="h-2" />
                     </div>
 
                     {/* Status Info */}
-                    <div className="flex justify-between items-center pt-2 border-t border-slate-700">
-                      <div className="text-xs text-slate-400">{device.schedule?.enabled ? "Scheduled" : "Manual"}</div>
-                      <div className="text-xs text-slate-400">
+                    <div className="flex justify-between items-center pt-2 border-t border-border">
+                      <div className="text-xs text-muted-foreground">{device.schedule?.enabled ? "Scheduled" : "Manual"}</div>
+                      <div className="text-xs text-muted-foreground">
                         ${(device.consumption * 0.15 * 24 * 30).toFixed(0)}/mo
                       </div>
                     </div>
@@ -810,7 +807,7 @@ export default function Devices() {
           {/* Quick Actions */}
           <Card className="glass-card">
             <CardHeader>
-              <CardTitle className="text-cyan-400">Quick Actions</CardTitle>
+              <CardTitle>Quick Actions</CardTitle>
               <CardDescription>Control multiple devices at once</CardDescription>
             </CardHeader>
             <CardContent>
@@ -880,8 +877,6 @@ export default function Devices() {
               </div>
             </CardContent>
           </Card>
-        </main>
-      </div>
     </div>
   )
 }

@@ -1,57 +1,80 @@
 "use client"
+
 import { useState } from "react"
+import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
+import { Loader2 } from "lucide-react"
+import { AuthCard, FormMessage } from "@/components/auth/auth-card"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
 import { BACKEND_URL } from "@/lib/config"
 
 export default function ResetPasswordPage() {
   const [password, setPassword] = useState("")
   const [success, setSuccess] = useState(false)
+  const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const router = useRouter()
-  const searchParams = useSearchParams()
-  const token = searchParams.get("token")
+  const token = useSearchParams().get("token")
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError(null)
-    setSuccess(false)
-    const res = await fetch(`${BACKEND_URL}/auth/reset-password`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token, password })
-    })
-    const data = await res.json()
-    if (res.ok) {
-      setSuccess(true)
-      setTimeout(() => router.push("/login"), 2000)
-    } else {
-      setError(data.error || "Failed to reset password")
+    if (password.length < 8) return setError("Use at least 8 characters.")
+    setSaving(true)
+    try {
+      const res = await fetch(`${BACKEND_URL}/auth/reset-password`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token, password }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (res.ok) {
+        setSuccess(true)
+        setTimeout(() => router.push("/login"), 2000)
+      } else {
+        setError(data.error || "This reset link is invalid or has expired.")
+      }
+    } catch {
+      setError("We couldn't reach the server. Please try again.")
+    } finally {
+      setSaving(false)
     }
   }
 
   return (
-    <main className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
-      <form onSubmit={handleSubmit} className="w-full max-w-md p-6 bg-white rounded shadow-md space-y-4">
-        <h1 className="text-2xl font-bold text-center">Reset Password</h1>
-        {success ? (
-          <p className="text-green-600 text-center">Password reset! Redirecting to login...</p>
-        ) : (
-          <>
-            <input
+    <AuthCard
+      title="Choose a new password"
+      footer={
+        <Link href="/login" className="font-medium text-foreground underline-offset-4 hover:underline">
+          Back to sign in
+        </Link>
+      }
+    >
+      {success ? (
+        <FormMessage tone="success">Password updated. Taking you to sign in…</FormMessage>
+      ) : (
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {error && <FormMessage tone="error">{error}</FormMessage>}
+          <div className="space-y-2">
+            <Label htmlFor="password">New password</Label>
+            <Input
+              id="password"
               type="password"
-              placeholder="New Password"
-              className="w-full border p-2 rounded"
+              autoComplete="new-password"
               value={password}
-              onChange={e => setPassword(e.target.value)}
+              onChange={(e) => setPassword(e.target.value)}
               required
             />
-            {error && <p className="text-red-500 text-center">{error}</p>}
-            <button type="submit" className="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 rounded">
-              Reset Password
-            </button>
-          </>
-        )}
-      </form>
-    </main>
+          </div>
+          <Button type="submit" className="w-full" disabled={saving || !token}>
+            {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            Update password
+          </Button>
+          {!token && <p className="text-xs text-muted-foreground">This page needs the link from your reset email.</p>}
+        </form>
+      )}
+    </AuthCard>
   )
 }
