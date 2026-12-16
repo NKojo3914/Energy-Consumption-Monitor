@@ -2,10 +2,10 @@
 
 import { createContext, createElement, useContext, useState, useEffect, type ReactNode } from "react"
 import apiClient from "@/lib/api"
+import { BACKEND_URL } from "@/lib/config"
 import type { User } from "@/types"
 
-// NEXT_PUBLIC_BACKEND_URL is the API root (e.g. http://localhost:4000/api); auth routes live under /auth.
-const API_BASE = `${process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:4000/api"}/auth`
+const API_BASE = `${BACKEND_URL}/auth`
 
 function useAuthState() {
   const [user, setUser] = useState<User | null>(null)

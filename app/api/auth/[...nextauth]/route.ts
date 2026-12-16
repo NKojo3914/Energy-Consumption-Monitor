@@ -1,8 +1,7 @@
 import NextAuth from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 
-// Express backend base URL, e.g. http://localhost:4000/api
-const BACKEND_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:4000/api";
+import { BACKEND_URL } from "@/lib/config";
 
 const handler = NextAuth({
   providers: [

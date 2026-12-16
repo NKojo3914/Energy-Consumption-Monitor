@@ -1,6 +1,7 @@
 "use client"
 import { useEffect, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
+import { BACKEND_URL } from "@/lib/config"
 
 export default function VerifyEmailPage() {
   const [status, setStatus] = useState<"pending" | "success" | "error">("pending")
@@ -13,7 +14,7 @@ export default function VerifyEmailPage() {
       setStatus("error")
       return
     }
-    fetch("/api/auth/verify-email", {
+    fetch(`${BACKEND_URL}/auth/verify-email`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ token })

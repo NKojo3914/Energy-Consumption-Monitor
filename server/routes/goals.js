@@ -57,7 +57,7 @@ router.get('/', async (req, res) => {
     });
     res.json(await Promise.all(goals.map(withProgress)));
   } catch (err) {
-    res.status(500).json({ error: 'Error fetching goals', details: err.message });
+    res.status(500).json({ error: 'Error fetching goals' });
   }
 });
 
@@ -67,7 +67,7 @@ router.get('/:id', async (req, res) => {
     const goal = await findOwnGoal(req, res);
     if (goal) res.json(await withProgress(goal));
   } catch (err) {
-    res.status(500).json({ error: 'Error fetching goal', details: err.message });
+    res.status(500).json({ error: 'Error fetching goal' });
   }
 });
 
@@ -79,7 +79,7 @@ router.post('/', async (req, res) => {
     const goal = await prisma.goal.create({ data: { ...data, userId: req.user.id } });
     res.status(201).json(await withProgress(goal));
   } catch (err) {
-    res.status(500).json({ error: 'Error creating goal', details: err.message });
+    res.status(500).json({ error: 'Error creating goal' });
   }
 });
 
@@ -97,7 +97,7 @@ router.put('/:id', async (req, res) => {
     const goal = await prisma.goal.update({ where: { id: existing.id }, data });
     res.json(await withProgress(goal));
   } catch (err) {
-    res.status(500).json({ error: 'Error updating goal', details: err.message });
+    res.status(500).json({ error: 'Error updating goal' });
   }
 });
 
@@ -109,7 +109,7 @@ router.delete('/:id', async (req, res) => {
     await prisma.goal.delete({ where: { id: existing.id } });
     res.json({ message: 'Goal deleted' });
   } catch (err) {
-    res.status(500).json({ error: 'Error deleting goal', details: err.message });
+    res.status(500).json({ error: 'Error deleting goal' });
   }
 });
 

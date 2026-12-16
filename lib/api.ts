@@ -14,8 +14,7 @@ import type {
   Reading,
 } from "../types" // <-- fix import path
 
-// Set API_BASE_URL to Express backend, not Next.js
-const API_BASE_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:4000/api"
+import { BACKEND_URL as API_BASE_URL } from "./config"
 
 class ApiClient {
   private baseURL: string

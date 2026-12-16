@@ -4,7 +4,7 @@ const prisma = new PrismaClient();
 const router = express.Router();
 const jwt = require('jsonwebtoken');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'changeme';
+const { JWT_SECRET } = require('../config');
 
 // Middleware to authenticate JWT and set req.user
 function authenticateToken(req, res, next) {
@@ -36,7 +36,7 @@ router.get('/profile', authenticateToken, async (req, res) => {
     if (!user) return res.status(404).json({ error: 'User not found' });
     res.json(user);
   } catch (err) {
-    res.status(500).json({ error: 'Failed to fetch user profile', details: err.message });
+    res.status(500).json({ error: 'Failed to fetch user profile' });
   }
 });
 
@@ -48,7 +48,7 @@ router.delete('/delete', authenticateToken, async (req, res) => {
     await prisma.user.delete({ where: { id: userId } });
     res.json({ success: true, message: 'Account deleted' });
   } catch (err) {
-    res.status(500).json({ error: 'Failed to delete account', details: err.message });
+    res.status(500).json({ error: 'Failed to delete account' });
   }
 });
 

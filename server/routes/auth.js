@@ -3,11 +3,11 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { PrismaClient } = require('@prisma/client');
 const crypto = require('crypto');
-const { sendVerificationEmail } = require('../utils/email');
+const { sendVerificationEmail, sendPasswordResetEmail } = require('../utils/email');
+const { JWT_SECRET } = require('../config');
 const router = express.Router();
 const prisma = new PrismaClient();
 
-const JWT_SECRET = process.env.JWT_SECRET || 'changeme';
 
 // Helper to generate a random token
 function generateToken() {
@@ -27,11 +27,14 @@ router.post('/forgot-password', async (req, res) => {
       where: { email },
       data: { resetToken, resetTokenExpiry },
     });
-    // TODO: Send email with reset link (e.g., `/reset-password?token=${resetToken}`)
-    console.log(`[DEV] Password reset link: http://localhost:3000/reset-password?token=${resetToken}`);
+    try {
+      await sendPasswordResetEmail(email, resetToken);
+    } catch (mailErr) {
+      console.error(`Could not send password reset email: ${mailErr.message}`);
+    }
     res.json({ success: true });
   } catch (err) {
-    res.status(500).json({ error: 'Failed to process request', details: err.message });
+    res.status(500).json({ error: 'Failed to process request' });
   }
 });
 
@@ -49,7 +52,7 @@ router.post('/reset-password', async (req, res) => {
     });
     res.json({ success: true });
   } catch (err) {
-    res.status(500).json({ error: 'Failed to reset password', details: err.message });
+    res.status(500).json({ error: 'Failed to reset password' });
   }
 });
 
@@ -66,7 +69,7 @@ router.post('/verify-email', async (req, res) => {
     });
     res.json({ success: true });
   } catch (err) {
-    res.status(500).json({ error: 'Failed to verify email', details: err.message });
+    res.status(500).json({ error: 'Failed to verify email' });
   }
 });
 
@@ -81,15 +84,15 @@ router.post('/register', async (req, res) => {
     const verifyToken = generateToken();
     const verifyTokenExpiry = new Date(Date.now() + 1000 * 60 * 60 * 24); // 24 hours
     const user = await prisma.user.create({ data: { email, name, password: hash, verifyToken, verifyTokenExpiry } });
-    // Don't fail sign-up if email can't be sent (e.g. no SMTP server in development).
+    // Don't fail sign-up if the verification email can't be sent.
     try {
       await sendVerificationEmail(email, verifyToken);
     } catch (mailErr) {
-      console.warn(`[DEV] Could not send verification email (${mailErr.message}). Verify link: http://localhost:3000/verify-email?token=${verifyToken}`);
+      console.error(`Could not send verification email: ${mailErr.message}`);
     }
     res.status(201).json({ id: user.id, email: user.email, name: user.name });
   } catch (err) {
-    res.status(500).json({ error: 'Registration failed', details: err.message });
+    res.status(500).json({ error: 'Registration failed' });
   }
 });
 
@@ -105,7 +108,7 @@ router.post('/login', async (req, res) => {
     const token = jwt.sign({ id: user.id, email: user.email, name: user.name, role: user.role }, JWT_SECRET, { expiresIn: '7d' });
     res.json({ token, user: { id: user.id, email: user.email, name: user.name, role: user.role } });
   } catch (err) {
-    res.status(500).json({ error: 'Login failed', details: err.message });
+    res.status(500).json({ error: 'Login failed' });
   }
 });
 
