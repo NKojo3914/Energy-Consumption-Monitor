@@ -1,0 +1,43 @@
+# Render Blueprint: the Express API and its Postgres database.
+# In Render: New > Blueprint, pick this repo. Then set FRONTEND_URL to your
+# Vercel URL once the frontend is deployed.
+databases:
+  - name: energy-monitor-db
+    plan: free
+    databaseName: energy_monitor
+
+services:
+  - type: web
+    name: energy-monitor-api
+    runtime: node
+    plan: free
+    rootDir: server
+    buildCommand: npm ci && npx prisma generate
+    startCommand: npx prisma migrate deploy && node server.js
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: energy-monitor-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      # Your Vercel URL, e.g. https://energy-monitor.vercel.app (comma-separate several)
+      - key: FRONTEND_URL
+        sync: false
+      # Optional: set these to send real verification/reset emails.
+      # Without them, the links are written to the service logs.
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: SMTP_FROM
+        sync: false

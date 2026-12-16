@@ -9,10 +9,12 @@ import type {
   Report,
   Recommendation,
   Alert, // <-- import Alert from types
+  Goal,
+  GoalFormData,
+  Reading,
 } from "../types" // <-- fix import path
 
-// Set API_BASE_URL to Express backend, not Next.js
-const API_BASE_URL = process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:4000/api"
+import { BACKEND_URL as API_BASE_URL } from "./config"
 
 class ApiClient {
   private baseURL: string
@@ -44,7 +46,7 @@ class ApiClient {
 
     if (!response.ok) {
       const error = await response.json().catch(() => ({ message: "Network error" }))
-      throw new Error(error.message || `HTTP ${response.status}`)
+      throw new Error(error.error || error.message || `HTTP ${response.status}`)
     }
 
     return response.json()
@@ -95,17 +97,8 @@ class ApiClient {
 
   // Device methods
   async getDevices(): Promise<Device[]> {
-    // Get userId from token if available
-    let userId: string | undefined = undefined;
-    if (this.token) {
-      try {
-        // Decode JWT to get userId (payload is base64-encoded JSON)
-        const payload = JSON.parse(atob(this.token.split('.')[1]));
-        userId = payload.id;
-      } catch (e) {}
-    }
-    const query = userId ? `?userId=${encodeURIComponent(userId)}` : '';
-    return this.request<Device[]>(`/devices${query}`);
+    // The backend returns only the logged-in user's devices (from the token).
+    return this.request<Device[]>("/devices")
   }
 
   async getDevice(id: string): Promise<Device> {
@@ -183,6 +176,36 @@ class ApiClient {
   // Recommendation methods
   async getRecommendations(): Promise<Recommendation[]> {
     return this.request<Recommendation[]>("/recommendations")
+  }
+
+  // Reading methods
+  async getReadings(): Promise<Reading[]> {
+    return this.request<Reading[]>("/readings")
+  }
+
+  async createReading(value: number, timestamp?: string): Promise<Reading> {
+    return this.request<Reading>("/readings", { method: "POST", body: JSON.stringify({ value, timestamp }) })
+  }
+
+  async deleteReading(id: string): Promise<void> {
+    await this.request(`/readings/${id}`, { method: "DELETE" })
+  }
+
+  // Goal methods
+  async getGoals(): Promise<Goal[]> {
+    return this.request<Goal[]>("/goals")
+  }
+
+  async createGoal(data: GoalFormData): Promise<Goal> {
+    return this.request<Goal>("/goals", { method: "POST", body: JSON.stringify(data) })
+  }
+
+  async updateGoal(id: string, data: Partial<GoalFormData>): Promise<Goal> {
+    return this.request<Goal>(`/goals/${id}`, { method: "PUT", body: JSON.stringify(data) })
+  }
+
+  async deleteGoal(id: string): Promise<void> {
+    await this.request(`/goals/${id}`, { method: "DELETE" })
   }
 
   async implementRecommendation(id: string): Promise<void> {

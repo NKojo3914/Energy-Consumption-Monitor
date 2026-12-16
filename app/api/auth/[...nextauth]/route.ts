@@ -1,6 +1,8 @@
 import NextAuth from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 
+import { BACKEND_URL } from "@/lib/config";
+
 const handler = NextAuth({
   providers: [
     CredentialsProvider({
@@ -11,7 +13,7 @@ const handler = NextAuth({
       },
       async authorize(credentials) {
         try {
-          const res = await fetch("http://localhost:4000/api/users/login", {
+          const res = await fetch(`${BACKEND_URL}/auth/login`, {
             method: 'POST',
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
@@ -21,9 +23,10 @@ const handler = NextAuth({
           });
 
           if (!res.ok) return null;
-          const user = await res.json();
-          if (user) return user;
-          return null;
+          // Backend responds with { token, user }; keep the token for API calls.
+          const data = await res.json();
+          if (!data?.user) return null;
+          return { ...data.user, token: data.token };
         } catch (err) {
           // Optionally log error
           return null;

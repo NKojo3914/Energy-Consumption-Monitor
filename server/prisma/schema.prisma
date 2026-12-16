@@ -3,7 +3,7 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
@@ -17,6 +17,7 @@ model User {
   updatedAt DateTime @updatedAt
   readings Reading[]
   devices  Device[]
+  goals    Goal[]
   // New fields for auth flows
   resetToken      String?   // Password reset token
   resetTokenExpiry DateTime?
@@ -30,7 +31,7 @@ model Reading {
   timestamp DateTime @default(now())
   value     Float
   userId    String
-  user      User     @relation(fields: [userId], references: [id])
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model Device {
@@ -42,6 +43,14 @@ model Device {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   userId    String
-  user      User     @relation(fields: [userId], references: [id])
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
+model Goal {
+  id        String   @id @default(cuid())
+  targetKwh Float
+  startDate DateTime
+  endDate   DateTime
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}

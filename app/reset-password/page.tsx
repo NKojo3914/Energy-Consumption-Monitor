@@ -1,6 +1,7 @@
 "use client"
 import { useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
+import { BACKEND_URL } from "@/lib/config"
 
 export default function ResetPasswordPage() {
   const [password, setPassword] = useState("")
@@ -14,7 +15,7 @@ export default function ResetPasswordPage() {
     e.preventDefault()
     setError(null)
     setSuccess(false)
-    const res = await fetch("/api/auth/reset-password", {
+    const res = await fetch(`${BACKEND_URL}/auth/reset-password`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ token, password })
@@ -22,7 +23,7 @@ export default function ResetPasswordPage() {
     const data = await res.json()
     if (res.ok) {
       setSuccess(true)
-      setTimeout(() => router.push("/api/auth/login"), 2000)
+      setTimeout(() => router.push("/login"), 2000)
     } else {
       setError(data.error || "Failed to reset password")
     }

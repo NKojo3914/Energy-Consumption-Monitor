@@ -6,6 +6,7 @@ import { ThemeProvider } from "@/components/theme-provider"
 import { Toaster } from "@/components/ui/toaster"
 import Link from "next/link"
 import AppAuthGuard from "@/components/AppAuthGuard"
+import { AuthProvider } from "@/hooks/use-auth"
 
 const inter = Inter({ subsets: ["latin"] })
 
@@ -31,9 +32,11 @@ export default function RootLayout({
           </div>
         </nav>
         <ThemeProvider attribute="class" defaultTheme="dark" enableSystem disableTransitionOnChange>
-          <AppAuthGuard>
-            {children}
-          </AppAuthGuard>
+          <AuthProvider>
+            <AppAuthGuard>
+              {children}
+            </AppAuthGuard>
+          </AuthProvider>
           <Toaster />
         </ThemeProvider>
       </body>

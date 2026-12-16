@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { BACKEND_URL } from "@/lib/config"
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
@@ -12,7 +13,7 @@ export default function ForgotPasswordPage() {
     e.preventDefault();
     setError(null);
     setSuccess(false);
-    const res = await fetch("http://localhost:4000/api/auth/forgot-password", {
+    const res = await fetch(`${BACKEND_URL}/auth/forgot-password`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email })

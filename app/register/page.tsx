@@ -2,7 +2,7 @@
 import { useState, useRef } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { useRouter } from "next/navigation";
-import { signIn } from 'next-auth/react';
+import SocialSignIn from '@/components/SocialSignIn';
 import Link from "next/link";
 
 export default function RegisterPage() {
@@ -155,22 +155,7 @@ export default function RegisterPage() {
         >
           {success ? "Registered!" : "Register"}
         </button>
-        <div className="flex flex-col gap-2 mt-4">
-          <button
-            type="button"
-            className="w-full bg-gradient-to-r from-pink-500 via-cyan-400 to-emerald-400 hover:from-pink-600 hover:to-emerald-500 text-slate-900 font-bold py-2 rounded-xl shadow-md border-2 border-cyan-400/40 hover:scale-[1.02] focus:ring-2 focus:ring-emerald-400 transition-all duration-200"
-            onClick={() => signIn('google')}
-          >
-            Continue with Google
-          </button>
-          <button
-            type="button"
-            className="w-full bg-gradient-to-r from-gray-800 via-gray-900 to-cyan-400 hover:from-gray-900 hover:to-emerald-500 text-cyan-100 font-bold py-2 rounded-xl shadow-md border-2 border-cyan-400/40 hover:scale-[1.02] focus:ring-2 focus:ring-emerald-400 transition-all duration-200"
-            onClick={() => signIn('github')}
-          >
-            Continue with GitHub
-          </button>
-        </div>
+        <SocialSignIn />
         <div className="text-center text-sm text-cyan-200 mt-2">
           Already have an account?{' '}
           <Link href="/login" className="text-cyan-400 hover:underline font-semibold">Login</Link>
