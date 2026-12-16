@@ -163,3 +163,11 @@ export interface GoalFormData {
   startDate: string
   endDate: string
 }
+
+// A meter reading in kWh, as stored by the backend.
+export interface Reading {
+  id: string
+  timestamp: string
+  value: number
+  userId: string
+}

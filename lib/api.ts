@@ -11,6 +11,7 @@ import type {
   Alert, // <-- import Alert from types
   Goal,
   GoalFormData,
+  Reading,
 } from "../types" // <-- fix import path
 
 // Set API_BASE_URL to Express backend, not Next.js
@@ -97,17 +98,8 @@ class ApiClient {
 
   // Device methods
   async getDevices(): Promise<Device[]> {
-    // Get userId from token if available
-    let userId: string | undefined = undefined;
-    if (this.token) {
-      try {
-        // Decode JWT to get userId (payload is base64-encoded JSON)
-        const payload = JSON.parse(atob(this.token.split('.')[1]));
-        userId = payload.id;
-      } catch (e) {}
-    }
-    const query = userId ? `?userId=${encodeURIComponent(userId)}` : '';
-    return this.request<Device[]>(`/devices${query}`);
+    // The backend returns only the logged-in user's devices (from the token).
+    return this.request<Device[]>("/devices")
   }
 
   async getDevice(id: string): Promise<Device> {
@@ -185,6 +177,19 @@ class ApiClient {
   // Recommendation methods
   async getRecommendations(): Promise<Recommendation[]> {
     return this.request<Recommendation[]>("/recommendations")
+  }
+
+  // Reading methods
+  async getReadings(): Promise<Reading[]> {
+    return this.request<Reading[]>("/readings")
+  }
+
+  async createReading(value: number, timestamp?: string): Promise<Reading> {
+    return this.request<Reading>("/readings", { method: "POST", body: JSON.stringify({ value, timestamp }) })
+  }
+
+  async deleteReading(id: string): Promise<void> {
+    await this.request(`/readings/${id}`, { method: "DELETE" })
   }
 
   // Goal methods

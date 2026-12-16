@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
-import { LayoutDashboard, BarChart3, Zap, Settings, Bell, FileText, Menu, Leaf, Target } from "lucide-react"
+import { LayoutDashboard, BarChart3, Zap, Settings, Bell, FileText, Menu, Leaf, Target, Gauge } from "lucide-react"
 
 const navigation = [
   {
@@ -33,6 +33,12 @@ const navigation = [
     href: "/efficiency",
     icon: Leaf,
     description: "Energy optimization insights",
+  },
+  {
+    name: "Readings",
+    href: "/readings",
+    icon: Gauge,
+    description: "Meter readings history",
   },
   {
     name: "Goals",
