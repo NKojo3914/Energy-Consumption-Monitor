@@ -1,86 +1,50 @@
 "use client"
 
-import { useState, useEffect } from "react"
-import { RealTimeMeter } from "@/components/dashboard/real-time-meter"
-import { EnergyFlow } from "@/components/dashboard/energy-flow"
+import { useCallback, useEffect, useMemo, useState } from "react"
+import Link from "next/link"
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
+import { CalendarDays, Cpu, Gauge, Loader2, Plus, Target, TrendingDown, TrendingUp, Zap } from "lucide-react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Progress } from "@/components/ui/progress"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import {
-  Battery,
-  Zap,
-  TrendingUp,
-  TrendingDown,
-  Home,
-  Factory,
-  Car,
-  Lightbulb,
-  Thermometer,
-  Droplets,
-  Wind,
-  Sun,
-  Moon,
-  AlertTriangle,
-  CheckCircle,
-  Clock,
-  DollarSign,
-} from "lucide-react"
-import {
-  Area,
-  AreaChart,
-  Bar,
-  BarChart,
-  Line,
-  CartesianGrid,
-  ResponsiveContainer,
-  XAxis,
-  YAxis,
-  Tooltip,
-  Legend,
-} from "recharts"
-import { ChartContainer } from "@/components/ui/chart"
+import { Progress } from "@/components/ui/progress"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useAuth } from "@/hooks/use-auth"
+import apiClient from "@/lib/api"
+import { cn } from "@/lib/utils"
+import type { Goal, Reading } from "@/types"
 
-const hourlyData = [
-  { time: "00:00", consumption: 2.4, cost: 0.36, solar: 0, grid: 2.4 },
-  { time: "02:00", consumption: 2.1, cost: 0.32, solar: 0, grid: 2.1 },
-  { time: "04:00", consumption: 1.8, cost: 0.27, solar: 0, grid: 1.8 },
-  { time: "06:00", consumption: 2.8, cost: 0.42, solar: 0.5, grid: 2.3 },
-  { time: "08:00", consumption: 4.2, cost: 0.63, solar: 1.8, grid: 2.4 },
-  { time: "10:00", consumption: 5.1, cost: 0.77, solar: 3.2, grid: 1.9 },
-  { time: "12:00", consumption: 5.8, cost: 0.87, solar: 4.1, grid: 1.7 },
-  { time: "14:00", consumption: 6.2, cost: 0.93, solar: 4.8, grid: 1.4 },
-  { time: "16:00", consumption: 6.4, cost: 0.96, solar: 3.9, grid: 2.5 },
-  { time: "18:00", consumption: 7.2, cost: 1.08, solar: 1.2, grid: 6.0 },
-  { time: "20:00", consumption: 6.8, cost: 1.02, solar: 0, grid: 6.8 },
-  { time: "22:00", consumption: 4.5, cost: 0.68, solar: 0, grid: 4.5 },
-]
+// What the devices API actually returns (the shared Device type describes more).
+type DeviceSummary = { id: string; name: string; type: string; location?: string | null; status: string }
 
-const deviceData = [
-  { device: "HVAC System", consumption: 45, status: "active", efficiency: 87, icon: Home, color: "text-muted-foreground" },
-  { device: "Lighting", consumption: 15, status: "active", efficiency: 92, icon: Lightbulb, color: "text-warning" },
-  {
-    device: "Kitchen Appliances",
-    consumption: 25,
-    status: "active",
-    efficiency: 78,
-    icon: Factory,
-    color: "text-success",
-  },
-  { device: "EV Charging", consumption: 15, status: "charging", efficiency: 95, icon: Car, color: "text-muted-foreground" },
-]
+const DAY_MS = 24 * 60 * 60 * 1000
 
-const weeklyComparison = [
-  { day: "Mon", thisWeek: 45.2, lastWeek: 48.1 },
-  { day: "Tue", thisWeek: 42.8, lastWeek: 46.3 },
-  { day: "Wed", thisWeek: 44.1, lastWeek: 47.8 },
-  { day: "Thu", thisWeek: 41.9, lastWeek: 45.2 },
-  { day: "Fri", thisWeek: 43.5, lastWeek: 46.9 },
-  { day: "Sat", thisWeek: 38.7, lastWeek: 41.2 },
-  { day: "Sun", thisWeek: 36.2, lastWeek: 39.8 },
-]
+function startOfDay(date: Date) {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate())
+}
+
+function addDays(date: Date, days: number) {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days)
+}
+
+function dayKey(date: Date) {
+  return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`
+}
+
+function sumBetween(readings: Reading[], from: Date, to: Date) {
+  return readings.reduce((sum, r) => {
+    const t = new Date(r.timestamp)
+    return t >= from && t < to ? sum + r.value : sum
+  }, 0)
+}
+
+// Percentage change, or null when there is nothing to compare against.
+function change(current: number, previous: number) {
+  return previous > 0 ? ((current - previous) / previous) * 100 : null
+}
+
+function formatKwh(value: number) {
+  return `${value.toLocaleString(undefined, { maximumFractionDigits: value >= 100 ? 0 : 1 })} kWh`
+}
 
 function greeting() {
   const hour = new Date().getHours()
@@ -89,357 +53,448 @@ function greeting() {
   return "Good evening"
 }
 
+const tooltipStyle = {
+  backgroundColor: "hsl(var(--popover))",
+  color: "hsl(var(--popover-foreground))",
+  border: "1px solid hsl(var(--border))",
+  borderRadius: "8px",
+  fontSize: 12,
+}
+
 export default function Dashboard() {
   const { user } = useAuth()
-  const [currentUsage, setCurrentUsage] = useState(6.4)
-  const [weatherData, setWeatherData] = useState({
-    temperature: 72,
-    humidity: 45,
-    windSpeed: 8,
-    solarIrradiance: 850,
-  })
+  const [readings, setReadings] = useState<Reading[]>([])
+  const [devices, setDevices] = useState<DeviceSummary[]>([])
+  const [goals, setGoals] = useState<Goal[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [range, setRange] = useState<"7" | "30">("30")
 
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setCurrentUsage((prev) => Math.max(0, prev + (Math.random() - 0.5) * 0.3))
-      setWeatherData((prev) => ({
-        temperature: prev.temperature + (Math.random() - 0.5) * 2,
-        humidity: Math.max(20, Math.min(80, prev.humidity + (Math.random() - 0.5) * 5)),
-        windSpeed: Math.max(0, prev.windSpeed + (Math.random() - 0.5) * 2),
-        solarIrradiance: Math.max(0, Math.min(1000, prev.solarIrradiance + (Math.random() - 0.5) * 50)),
-      }))
-    }, 3000)
-    return () => clearInterval(interval)
+  // One "now" per load, so every number on the page agrees.
+  const [now, setNow] = useState(() => new Date())
+  const today = startOfDay(now)
+  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1)
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    const current = new Date()
+    const day = startOfDay(current)
+    // Enough history for the 30-day chart, both weeks and month to date.
+    const from = new Date(
+      Math.min(addDays(day, -34).getTime(), new Date(current.getFullYear(), current.getMonth(), 1).getTime()),
+    )
+    try {
+      const [r, d, g] = await Promise.all([
+        apiClient.getReadings(from.toISOString()),
+        apiClient.getDevices() as unknown as Promise<DeviceSummary[]>,
+        apiClient.getGoals(),
+      ])
+      setReadings(r)
+      setDevices(d)
+      setGoals(g)
+      setNow(current)
+      setError(null)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't load your data")
+    } finally {
+      setLoading(false)
+    }
   }, [])
 
-  const totalSavings = 284.5
-  const monthlyBudget = 350
-  const efficiencyScore = 87
+  useEffect(() => {
+    load()
+  }, [load])
+
+  const stats = useMemo(() => {
+    const tomorrow = addDays(today, 1)
+    const todayKwh = sumBetween(readings, today, tomorrow)
+    const yesterdayKwh = sumBetween(readings, addDays(today, -1), today)
+    const weekKwh = sumBetween(readings, addDays(today, -6), tomorrow)
+    const prevWeekKwh = sumBetween(readings, addDays(today, -13), addDays(today, -6))
+    const monthKwh = sumBetween(readings, monthStart, tomorrow)
+    const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()
+    const projectedKwh = (monthKwh / now.getDate()) * daysInMonth
+    return { todayKwh, yesterdayKwh, weekKwh, prevWeekKwh, monthKwh, projectedKwh }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [readings, now])
+
+  const chartData = useMemo(() => {
+    const totals = new Map<string, number>()
+    for (const r of readings) {
+      const key = dayKey(new Date(r.timestamp))
+      totals.set(key, (totals.get(key) || 0) + r.value)
+    }
+    const days = Number(range)
+    return Array.from({ length: days }, (_, i) => {
+      const date = addDays(today, i - days + 1)
+      return {
+        label: date.toLocaleDateString(undefined, days === 7 ? { weekday: "short" } : { month: "short", day: "numeric" }),
+        full: date.toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" }),
+        kwh: Math.round((totals.get(dayKey(date)) || 0) * 10) / 10,
+      }
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [readings, range, now])
+
+  const activeGoal = goals.find((g) => new Date(g.startDate) <= now && now <= new Date(g.endDate))
+  const onlineDevices = devices.filter((d) => d.status === "online").length
+  const firstName = user?.name?.split(" ")[0]
+
+  if (loading && !readings.length && !error) {
+    return (
+      <div className="flex h-64 items-center justify-center" role="status">
+        <Loader2 className="h-6 w-6 animate-spin text-primary" />
+        <span className="sr-only">Loading your dashboard</span>
+      </div>
+    )
+  }
+
+  const nothingYet = !readings.length && !devices.length && !goals.length
 
   return (
-    <div className="space-y-8">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <h1 className="text-2xl font-semibold tracking-tight">{greeting()}{user?.name ? `, ${user.name.split(" ")[0]}` : ""}</h1>
-              <p className="mt-1 text-sm text-muted-foreground">Here&apos;s how your home is using energy today.</p>
-            </div>
-            <Badge variant="outline" className="font-normal text-muted-foreground">Sample data</Badge>
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">
+            {greeting()}
+            {firstName ? `, ${firstName}` : ""}
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {now.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}
+          </p>
+        </div>
+        <Button asChild size="sm">
+          <Link href="/readings">
+            <Plus className="mr-1.5 h-4 w-4" />
+            Add reading
+          </Link>
+        </Button>
+      </div>
+
+      {error && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm">
+          <span className="text-destructive">{error}</span>
+          <Button variant="outline" size="sm" onClick={load}>
+            Try again
+          </Button>
+        </div>
+      )}
+
+      {nothingYet && !error ? (
+        <GetStarted />
+      ) : (
+        <>
+          <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4">
+            <StatCard
+              title="Today"
+              icon={Zap}
+              value={formatKwh(stats.todayKwh)}
+              trend={change(stats.todayKwh, stats.yesterdayKwh)}
+              trendLabel="vs yesterday"
+            />
+            <StatCard
+              title="Last 7 days"
+              icon={CalendarDays}
+              value={formatKwh(stats.weekKwh)}
+              trend={change(stats.weekKwh, stats.prevWeekKwh)}
+              trendLabel="vs the 7 days before"
+            />
+            <StatCard
+              title="This month"
+              icon={Gauge}
+              value={formatKwh(stats.monthKwh)}
+              note={stats.monthKwh > 0 ? `On pace for ${formatKwh(stats.projectedKwh)}` : "No readings this month"}
+            />
+            <StatCard
+              title="Devices online"
+              icon={Cpu}
+              value={devices.length ? `${onlineDevices} of ${devices.length}` : "None"}
+              note={devices.length ? `${devices.length - onlineDevices} offline` : "Add your first device"}
+              href="/devices"
+            />
           </div>
 
-          {/* Hero Stats */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
-            <Card className="glass-card">
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium text-muted-foreground">Current Usage</CardTitle>
-                <Zap className="h-4 w-4 text-muted-foreground" />
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+            <Card className="lg:col-span-2">
+              <CardHeader className="flex flex-row items-start justify-between space-y-0">
+                <div>
+                  <CardTitle>Daily usage</CardTitle>
+                  <CardDescription className="mt-1">Total kWh from your readings each day</CardDescription>
+                </div>
+                <Tabs value={range} onValueChange={(v) => setRange(v as "7" | "30")}>
+                  <TabsList className="h-8">
+                    <TabsTrigger value="7" className="px-2.5 text-xs">
+                      7 days
+                    </TabsTrigger>
+                    <TabsTrigger value="30" className="px-2.5 text-xs">
+                      30 days
+                    </TabsTrigger>
+                  </TabsList>
+                </Tabs>
               </CardHeader>
               <CardContent>
-                <div className="text-xl sm:text-2xl font-semibold tabular-nums">{currentUsage.toFixed(1)} kW</div>
-                <div className="flex items-center text-xs text-muted-foreground mt-2">
-                  <TrendingUp className="h-3 w-3 mr-1" />
-                  +2.1% from last hour
-                </div>
-                <Progress value={(currentUsage / 10) * 100} className="mt-4 h-1.5" />
-              </CardContent>
-            </Card>
-
-            <Card className="glass-card">
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium text-muted-foreground">Daily Total</CardTitle>
-                <Battery className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-xl sm:text-2xl font-semibold tabular-nums">127.3 kWh</div>
-                <div className="flex items-center text-xs text-muted-foreground mt-2">
-                  <TrendingDown className="h-3 w-3 mr-1 text-success" />
-                  -5.2% from yesterday
-                </div>
-                <Progress value={65} className="mt-4 h-1.5" />
-              </CardContent>
-            </Card>
-
-            <Card className="glass-card">
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium text-muted-foreground">Monthly Cost</CardTitle>
-                <DollarSign className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-xl sm:text-2xl font-semibold tabular-nums">${totalSavings.toFixed(2)}</div>
-                <div className="flex items-center text-xs text-muted-foreground mt-2">
-                  <CheckCircle className="h-3 w-3 mr-1 text-success" />${(monthlyBudget - totalSavings).toFixed(2)}{" "}
-                  under budget
-                </div>
-                <Progress value={(totalSavings / monthlyBudget) * 100} className="mt-4 h-1.5" />
-              </CardContent>
-            </Card>
-
-            <Card className="glass-card">
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium text-muted-foreground">Efficiency Score</CardTitle>
-                <div className="text-sm font-medium text-muted-foreground">A+</div>
-              </CardHeader>
-              <CardContent>
-                <div className="text-xl sm:text-2xl font-semibold tabular-nums">{efficiencyScore}%</div>
-                <div className="flex items-center text-xs text-muted-foreground mt-2">
-                  <TrendingUp className="h-3 w-3 mr-1 text-success" />
-                  +3% this month
-                </div>
-                <Progress value={efficiencyScore} className="mt-4 h-1.5" />
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Main Dashboard Grid */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {/* Real-time Meter */}
-            <div className="lg:col-span-1">
-              <RealTimeMeter />
-            </div>
-
-            {/* Energy Flow */}
-            <div className="lg:col-span-1">
-              <EnergyFlow />
-            </div>
-
-            {/* Weather Impact */}
-            <Card className="glass-card lg:col-span-1">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Sun className="w-5 h-5" />
-                  Environmental Impact
-                </CardTitle>
-                <CardDescription>Weather conditions affecting energy usage</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="flex items-center gap-3">
-                    <Thermometer className="w-5 h-5 text-muted-foreground" />
-                    <div>
-                      <div className="text-sm text-muted-foreground">Temperature</div>
-                      <div className="font-semibold">{weatherData.temperature.toFixed(0)}°F</div>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <Droplets className="w-5 h-5 text-muted-foreground" />
-                    <div>
-                      <div className="text-sm text-muted-foreground">Humidity</div>
-                      <div className="font-semibold">{weatherData.humidity.toFixed(0)}%</div>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <Wind className="w-5 h-5 text-muted-foreground" />
-                    <div>
-                      <div className="text-sm text-muted-foreground">Wind Speed</div>
-                      <div className="font-semibold">{weatherData.windSpeed.toFixed(1)} mph</div>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <Sun className="w-5 h-5 text-muted-foreground" />
-                    <div>
-                      <div className="text-sm text-muted-foreground">Solar</div>
-                      <div className="font-semibold">{weatherData.solarIrradiance.toFixed(0)} W/m²</div>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="p-3 rounded-lg bg-muted/40 border border-border">
-                  <div className="flex items-center gap-2 mb-2">
-                    <Sun className="w-4 h-4 text-muted-foreground" />
-                    <span className="text-sm font-medium">Solar Forecast</span>
-                  </div>
-                  <div className="text-xs text-muted-foreground">
-                    Optimal solar generation expected between 10 AM - 3 PM. Consider scheduling high-energy tasks during
-                    peak hours.
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Charts Section */}
-          <Tabs defaultValue="consumption" className="space-y-6">
-            <TabsList className="grid w-full grid-cols-3 lg:w-[400px]">
-              <TabsTrigger value="consumption">Consumption</TabsTrigger>
-              <TabsTrigger value="comparison">Comparison</TabsTrigger>
-              <TabsTrigger value="devices">Devices</TabsTrigger>
-            </TabsList>
-
-            <TabsContent value="consumption" className="space-y-6">
-              <Card className="glass-card">
-                <CardHeader>
-                  <CardTitle>24-Hour Energy Pattern</CardTitle>
-                  <CardDescription>Detailed consumption and generation breakdown</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <ChartContainer
-                    config={{
-                      consumption: { label: "Consumption", color: "hsl(var(--chart-1))" },
-                      solar: { label: "Solar Generation", color: "hsl(var(--chart-2))" },
-                      grid: { label: "Grid Import", color: "hsl(var(--chart-3))" },
-                    }}
-                    className="h-[400px]"
-                  >
+                {chartData.some((d) => d.kwh > 0) ? (
+                  <div className="h-[260px]">
                     <ResponsiveContainer width="100%" height="100%">
-                      <AreaChart data={hourlyData}>
-                        <defs>
-                          <linearGradient id="consumptionGradient" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="5%" stopColor="hsl(var(--chart-1))" stopOpacity={0.8} />
-                            <stop offset="95%" stopColor="hsl(var(--chart-1))" stopOpacity={0.1} />
-                          </linearGradient>
-                          <linearGradient id="solarGradient" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="5%" stopColor="hsl(var(--chart-3))" stopOpacity={0.8} />
-                            <stop offset="95%" stopColor="hsl(var(--chart-3))" stopOpacity={0.1} />
-                          </linearGradient>
-                        </defs>
-                        <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                        <XAxis dataKey="time" stroke="hsl(var(--muted-foreground))" />
-                        <YAxis stroke="hsl(var(--muted-foreground))" />
+                      <BarChart data={chartData} margin={{ left: -16, right: 4 }}>
+                        <CartesianGrid vertical={false} stroke="hsl(var(--border))" />
+                        <XAxis
+                          dataKey="label"
+                          stroke="hsl(var(--muted-foreground))"
+                          fontSize={12}
+                          tickLine={false}
+                          axisLine={false}
+                          interval="preserveStartEnd"
+                          minTickGap={20}
+                        />
+                        <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} />
                         <Tooltip
-                          contentStyle={{
-                            backgroundColor: "hsl(var(--popover))", color: "hsl(var(--popover-foreground))", fontSize: 12,
-                            border: "1px solid hsl(var(--border))",
-                            borderRadius: "8px",
-                          }}
+                          cursor={{ fill: "hsl(var(--muted))", opacity: 0.4 }}
+                          contentStyle={tooltipStyle}
+                          labelFormatter={(_, payload) => payload?.[0]?.payload?.full ?? ""}
+                          formatter={(value: number) => [`${value} kWh`, "Usage"]}
                         />
-                        <Legend />
-                        <Area
-                          type="monotone"
-                          dataKey="consumption"
-                          stackId="1"
-                          stroke="hsl(var(--chart-1))"
-                          fill="url(#consumptionGradient)"
-                          name="Total Consumption"
-                        />
-                        <Area
-                          type="monotone"
-                          dataKey="solar"
-                          stackId="2"
-                          stroke="hsl(var(--chart-3))"
-                          fill="url(#solarGradient)"
-                          name="Solar Generation"
-                        />
-                        <Line type="monotone" dataKey="grid" stroke="hsl(var(--chart-4))" strokeWidth={2} name="Grid Import" />
-                      </AreaChart>
-                    </ResponsiveContainer>
-                  </ChartContainer>
-                </CardContent>
-              </Card>
-            </TabsContent>
-
-            <TabsContent value="comparison" className="space-y-6">
-              <Card className="glass-card">
-                <CardHeader>
-                  <CardTitle>Weekly Comparison</CardTitle>
-                  <CardDescription>This week vs last week consumption</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <ChartContainer
-                    config={{
-                      thisWeek: { label: "This Week", color: "hsl(var(--chart-1))" },
-                      lastWeek: { label: "Last Week", color: "hsl(var(--chart-2))" },
-                    }}
-                    className="h-[300px]"
-                  >
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={weeklyComparison}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                        <XAxis dataKey="day" stroke="hsl(var(--muted-foreground))" />
-                        <YAxis stroke="hsl(var(--muted-foreground))" />
-                        <Tooltip
-                          contentStyle={{
-                            backgroundColor: "hsl(var(--popover))", color: "hsl(var(--popover-foreground))", fontSize: 12,
-                            border: "1px solid hsl(var(--border))",
-                            borderRadius: "8px",
-                          }}
-                        />
-                        <Legend />
-                        <Bar dataKey="thisWeek" fill="hsl(var(--chart-1))" name="This Week" radius={[4, 4, 0, 0]} />
-                        <Bar dataKey="lastWeek" fill="hsl(var(--muted-foreground))" name="Last Week" radius={[4, 4, 0, 0]} />
+                        <Bar dataKey="kwh" fill="hsl(var(--chart-1))" radius={[4, 4, 0, 0]} maxBarSize={36} />
                       </BarChart>
                     </ResponsiveContainer>
-                  </ChartContainer>
-                </CardContent>
-              </Card>
-            </TabsContent>
+                  </div>
+                ) : (
+                  <p className="flex h-[260px] items-center justify-center text-sm text-muted-foreground">
+                    No readings in the last {range} days.
+                  </p>
+                )}
+              </CardContent>
+            </Card>
 
-            <TabsContent value="devices" className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {deviceData.map((device, index) => {
-                  const IconComponent = device.icon
-                  return (
-                    <Card key={device.device} className="glass-card">
-                      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <div className="flex items-center gap-3">
-                          <IconComponent className={`h-6 w-6 ${device.color}`} />
-                          <div>
-                            <CardTitle className="text-base">{device.device}</CardTitle>
-                            <CardDescription className="text-xs">
-                              {device.status === "active"
-                                ? "Currently Active"
-                                : device.status === "charging"
-                                  ? "Charging"
-                                  : "Standby"}
-                            </CardDescription>
-                          </div>
-                        </div>
-                        <Badge variant={device.status === "active" ? "default" : "secondary"}>
-                          {device.consumption}%
-                        </Badge>
-                      </CardHeader>
-                      <CardContent className="space-y-3">
-                        <div>
-                          <div className="flex justify-between text-sm mb-1">
-                            <span>Power Usage</span>
-                            <span>{device.consumption}%</span>
-                          </div>
-                          <Progress value={device.consumption} className="h-2" />
-                        </div>
-                        <div>
-                          <div className="flex justify-between text-sm mb-1">
-                            <span>Efficiency</span>
-                            <span>{device.efficiency}%</span>
-                          </div>
-                          <Progress value={device.efficiency} className="h-2" />
-                        </div>
-                        <div className="flex justify-between items-center pt-2">
-                          <span className="text-xs text-muted-foreground">Est. Cost/Day</span>
-                          <span className="text-sm font-semibold">${(device.consumption * 0.12).toFixed(2)}</span>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  )
-                })}
-              </div>
-            </TabsContent>
-          </Tabs>
+            <GoalCard goal={activeGoal} now={now} />
+          </div>
 
-          {/* Quick Actions */}
-          <Card className="glass-card">
-            <CardHeader>
-              <CardTitle>Quick Actions</CardTitle>
-              <CardDescription>Optimize your energy usage with one click</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <Button variant="outline" className="h-20 flex-col gap-2">
-                  <Moon className="w-6 h-6" />
-                  <span className="text-xs">Night Mode</span>
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0">
+                <CardTitle>Recent readings</CardTitle>
+                <Button asChild variant="ghost" size="sm" className="h-8 text-muted-foreground">
+                  <Link href="/readings">View all</Link>
                 </Button>
-                <Button variant="outline" className="h-20 flex-col gap-2">
-                  <Battery className="w-6 h-6" />
-                  <span className="text-xs">Eco Mode</span>
+              </CardHeader>
+              <CardContent>
+                {readings.length ? (
+                  <ul className="divide-y divide-border">
+                    {readings.slice(0, 5).map((r) => (
+                      <li key={r.id} className="flex items-center justify-between py-2.5 text-sm">
+                        <span className="text-muted-foreground">
+                          {new Date(r.timestamp).toLocaleString(undefined, {
+                            month: "short",
+                            day: "numeric",
+                            hour: "numeric",
+                            minute: "2-digit",
+                          })}
+                        </span>
+                        <span className="font-medium tabular-nums">{formatKwh(r.value)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="py-6 text-center text-sm text-muted-foreground">No readings in the last month.</p>
+                )}
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0">
+                <CardTitle>Devices</CardTitle>
+                <Button asChild variant="ghost" size="sm" className="h-8 text-muted-foreground">
+                  <Link href="/devices">Manage</Link>
                 </Button>
-                <Button variant="outline" className="h-20 flex-col gap-2">
-                  <Clock className="w-6 h-6" />
-                  <span className="text-xs">Schedule</span>
-                </Button>
-                <Button variant="outline" className="h-20 flex-col gap-2">
-                  <AlertTriangle className="w-6 h-6" />
-                  <span className="text-xs">Alerts</span>
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
+              </CardHeader>
+              <CardContent>
+                {devices.length ? (
+                  <ul className="divide-y divide-border">
+                    {devices.slice(0, 5).map((d) => (
+                      <li key={d.id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
+                        <div className="min-w-0">
+                          <p className="truncate font-medium">{d.name}</p>
+                          <p className="truncate text-xs capitalize text-muted-foreground">
+                            {[d.type, d.location].filter(Boolean).join(" · ")}
+                          </p>
+                        </div>
+                        <span className="flex shrink-0 items-center gap-1.5 text-xs capitalize text-muted-foreground">
+                          <span
+                            className={cn(
+                              "h-2 w-2 rounded-full",
+                              d.status === "online"
+                                ? "bg-success"
+                                : d.status === "maintenance"
+                                  ? "bg-warning"
+                                  : "bg-muted-foreground/50",
+                            )}
+                          />
+                          {d.status}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="py-6 text-center text-sm text-muted-foreground">No devices yet.</p>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+        </>
+      )}
     </div>
+  )
+}
+
+function StatCard({
+  title,
+  icon: Icon,
+  value,
+  trend,
+  trendLabel,
+  note,
+  href,
+}: {
+  title: string
+  icon: React.ComponentType<{ className?: string }>
+  value: string
+  trend?: number | null
+  trendLabel?: string
+  note?: string
+  href?: string
+}) {
+  const body = (
+    <Card className={cn("h-full", href && "transition-colors hover:border-primary/40")}>
+      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+        <CardTitle className="text-sm font-medium text-muted-foreground">{title}</CardTitle>
+        <Icon className="h-4 w-4 text-muted-foreground" />
+      </CardHeader>
+      <CardContent>
+        <div className="text-xl font-semibold tabular-nums sm:text-2xl">{value}</div>
+        <p className="mt-2 flex items-center text-xs text-muted-foreground">
+          {trend !== undefined ? (
+            trend === null ? (
+              "Nothing to compare yet"
+            ) : (
+              <>
+                {trend <= 0 ? (
+                  <TrendingDown className="mr-1 h-3 w-3 text-success" />
+                ) : (
+                  <TrendingUp className="mr-1 h-3 w-3" />
+                )}
+                <span className={cn("tabular-nums", trend <= 0 && "text-success")}>
+                  {trend > 0 ? "+" : ""}
+                  {trend.toFixed(0)}%
+                </span>
+                <span className="ml-1 hidden truncate xl:inline">{trendLabel}</span>
+              </>
+            )
+          ) : (
+            note
+          )}
+        </p>
+      </CardContent>
+    </Card>
+  )
+  return href ? <Link href={href}>{body}</Link> : body
+}
+
+function GoalCard({ goal, now }: { goal?: Goal; now: Date }) {
+  if (!goal) {
+    return (
+      <Card className="flex flex-col">
+        <CardHeader>
+          <CardTitle>Goal</CardTitle>
+          <CardDescription className="mt-1">Set a kWh limit for a period and track it here.</CardDescription>
+        </CardHeader>
+        <CardContent className="mt-auto">
+          <Button asChild variant="outline" className="w-full">
+            <Link href="/goals">
+              <Target className="mr-1.5 h-4 w-4" />
+              Set a goal
+            </Link>
+          </Button>
+        </CardContent>
+      </Card>
+    )
+  }
+
+  const start = new Date(goal.startDate).getTime()
+  const end = new Date(goal.endDate).getTime()
+  const elapsed = Math.min(1, Math.max(0, (now.getTime() - start) / (end - start)))
+  const usedShare = goal.usedKwh / goal.targetKwh
+  const daysLeft = Math.max(0, Math.ceil((end - now.getTime()) / DAY_MS))
+  const status = usedShare > 1 ? "over" : usedShare > elapsed + 0.05 ? "ahead" : "on-track"
+
+  return (
+    <Card>
+      <CardHeader className="flex flex-row items-start justify-between space-y-0">
+        <div>
+          <CardTitle>Current goal</CardTitle>
+          <CardDescription className="mt-1">
+            {new Date(goal.startDate).toLocaleDateString(undefined, { month: "short", day: "numeric" })} –{" "}
+            {new Date(goal.endDate).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
+          </CardDescription>
+        </div>
+        <span
+          className={cn(
+            "rounded-full px-2 py-0.5 text-xs font-medium",
+            status === "on-track" && "bg-success/15 text-success",
+            status === "ahead" && "bg-warning/15 text-warning",
+            status === "over" && "bg-destructive/15 text-destructive",
+          )}
+        >
+          {status === "on-track" ? "On track" : status === "ahead" ? "Using fast" : "Over limit"}
+        </span>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div>
+          <div className="text-2xl font-semibold tabular-nums">{formatKwh(goal.usedKwh)}</div>
+          <p className="text-sm text-muted-foreground">of {formatKwh(goal.targetKwh)} limit</p>
+        </div>
+        <div className="space-y-1.5">
+          <Progress value={Math.min(100, usedShare * 100)} className="h-2" />
+          <div className="flex flex-wrap justify-between gap-x-3 text-xs text-muted-foreground">
+            <span className="tabular-nums">{Math.round(usedShare * 100)}% used</span>
+            <span className="tabular-nums">{Math.round(elapsed * 100)}% of time passed</span>
+          </div>
+        </div>
+        <p className="text-sm text-muted-foreground">
+          {daysLeft} {daysLeft === 1 ? "day" : "days"} left ·{" "}
+          <span className="tabular-nums">{formatKwh(Math.max(0, goal.targetKwh - goal.usedKwh))}</span> remaining
+        </p>
+      </CardContent>
+    </Card>
+  )
+}
+
+function GetStarted() {
+  const steps = [
+    { href: "/readings", icon: Gauge, title: "Add a meter reading", text: "Log the kWh you used. Charts and totals build from these." },
+    { href: "/devices", icon: Cpu, title: "Add your devices", text: "List what's plugged in so you can see what's online." },
+    { href: "/goals", icon: Target, title: "Set a goal", text: "Pick a kWh limit for a period and track your progress." },
+  ]
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Get started</CardTitle>
+        <CardDescription className="mt-1">Your dashboard fills in as you add data.</CardDescription>
+      </CardHeader>
+      <CardContent className="grid gap-3 sm:grid-cols-3">
+        {steps.map(({ href, icon: Icon, title, text }) => (
+          <Link
+            key={href}
+            href={href}
+            className="rounded-lg border border-border p-4 transition-colors hover:border-primary/40 hover:bg-muted/30"
+          >
+            <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-full bg-secondary">
+              <Icon className="h-4 w-4 text-muted-foreground" />
+            </div>
+            <p className="text-sm font-medium">{title}</p>
+            <p className="mt-1 text-sm text-muted-foreground">{text}</p>
+          </Link>
+        ))}
+      </CardContent>
+    </Card>
   )
 }

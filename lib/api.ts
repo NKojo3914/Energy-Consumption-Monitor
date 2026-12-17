@@ -179,8 +179,9 @@ class ApiClient {
   }
 
   // Reading methods
-  async getReadings(): Promise<Reading[]> {
-    return this.request<Reading[]>("/readings")
+  // Newest first. Pass `from` (ISO date) to get only readings since then.
+  async getReadings(from?: string): Promise<Reading[]> {
+    return this.request<Reading[]>(from ? `/readings?from=${encodeURIComponent(from)}` : "/readings")
   }
 
   async createReading(value: number, timestamp?: string): Promise<Reading> {
